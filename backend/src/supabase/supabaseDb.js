@@ -126,6 +126,7 @@ async function loadDbFromSupabase(supabase) {
     expenses: [],
     notifications: [],
     auditLogs: [],
+    pickingSessions: [],
     idempotencyKeys: [],
   };
 
@@ -206,6 +207,12 @@ async function loadDbFromSupabase(supabase) {
       db.auditLogs.push({
         id: row.id, userId: row.userId, action: row.action, module: row.module,
         summary: row.summary, metadata: row.metadata, isDemo: Boolean(row.isDemo), createdAt: row.createdAt,
+      });
+    } else if (row.logType === 'PICKING_SESSION') {
+      db.pickingSessions.push({
+        id: row.id,
+        ...(row.metadata || {}),
+        createdAt: row.createdAt,
       });
     }
   }
@@ -319,7 +326,15 @@ function assembleActivityRows(db) {
     summary: a.summary ?? null, metadata: a.metadata ?? null,
     isDemo: Boolean(a.isDemo), createdAt: a.createdAt || nowIso,
   }));
-  return [...notifications, ...auditLogs];
+  const pickingRows = (db.pickingSessions || []).map((p) => ({
+    uid: `PICKING_SESSION:${p.id}`, id: p.id, logType: 'PICKING_SESSION',
+    category: 'PICKING', severity: 'INFO', title: p.referenceNumber ?? null,
+    message: p.status ?? 'IN_PROGRESS', entityType: p.referenceType ?? 'Sale', entityId: p.referenceId ?? null,
+    isRead: true, isCompleted: p.status === 'COMPLETED',
+    subtasks: null, userId: p.createdById ?? null, action: 'PICKING_SESSION', module: 'PICKING', summary: p.status ?? null,
+    metadata: p, isDemo: false, createdAt: p.createdAt || nowIso,
+  }));
+  return [...notifications, ...auditLogs, ...pickingRows];
 }
 
 async function upsertChunked(supabase, table, rows, conflict = 'id') {

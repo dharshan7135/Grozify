@@ -4,6 +4,8 @@ const { createClient } = require('@supabase/supabase-js');
 const env = require('../config/env');
 const { hashPassword, verifyPassword, signJwt, verifyJwt } = require('./authCrypto');
 const { loadDbFromSupabase, syncChangesToSupabase } = require('./supabaseDb');
+const { handleSmsChat, handleSmsConfirm, handleSmsStatus, handleSmsVoiceStt, handleSmsVoiceTts } = require('./smsGateway');
+const { createOrGetPickingSession, getPickingSession, updatePickingSessionItem } = require('./pickingService');
 
 const knownDbKeys = [
   'settings', 'permissions', 'roles', 'users', 'employees',
@@ -70,7 +72,8 @@ async function handle(req, res) {
       return json({ success: false, message: 'Supabase environment not configured.' }, 500);
     }
 
-    const path = req.path || '/';
+    const rawPath = req.path || '/';
+    const path = rawPath.replace(/^\/api(?=\/|$)/, '') || '/';
     const method = req.method.toUpperCase();
     const body = req.body || {};
 
@@ -1300,6 +1303,89 @@ async function handle(req, res) {
 
       await syncChangesToSupabase(supabase, db, mergedDb, forceReplaceAll);
       return json({ success: true, data: sanitizeDbForStaff(mergedDb) });
+    }
+
+    // SMS AI Companion routes (staff authenticated)
+    if (path.startsWith('/sms/')) {
+      if (!authPayload || authPayload.type !== 'staff') {
+        return json({ success: false, message: 'Authentication required.' }, 401);
+      }
+      const actor = (db.users || []).find((u) => u.id === Number(authPayload.userId) && u.isActive);
+      if (!actor) return json({ success: false, message: 'Session invalid.' }, 401);
+      const profile = buildStaffProfile(db, actor);
+
+      if (method === 'GET' && path === '/sms/status') {
+        return handleSmsStatus(req, res);
+      }
+      if (method === 'POST' && path === '/sms/chat') {
+        return handleSmsChat(req, res, { supabase, db, profile, syncChangesToSupabase });
+      }
+      if (method === 'POST' && path === '/sms/confirm') {
+        return handleSmsConfirm(req, res, { supabase, db, profile, syncChangesToSupabase });
+      }
+      if (method === 'POST' && path === '/sms/voice/stt') {
+        return handleSmsVoiceStt(req, res);
+      }
+      if (method === 'POST' && path === '/sms/voice/tts') {
+        return handleSmsVoiceTts(req, res);
+      }
+    }
+
+    // Invoice-based Product Picking routes (staff authenticated)
+    if (path.startsWith('/picking/')) {
+      if (!authPayload || authPayload.type !== 'staff') {
+        return json({ success: false, message: 'Authentication required.' }, 401);
+      }
+      const actor = (db.users || []).find((u) => u.id === Number(authPayload.userId) && u.isActive);
+      if (!actor) return json({ success: false, message: 'Session invalid.' }, 401);
+      const profile = buildStaffProfile(db, actor);
+      if (profile.role !== 'SUPER_ADMIN' && !profile.permissions.includes('pos.access') && !profile.permissions.includes('orders.view')) {
+        return json({ success: false, message: 'Permission denied.' }, 403);
+      }
+
+      if (method === 'POST' && path === '/picking/sessions') {
+        const result = await createOrGetPickingSession({
+          supabase,
+          db,
+          profile,
+          params: body,
+          syncChangesToSupabase,
+        });
+        return json(result.ok ? { success: true, data: result.session } : { success: false, message: result.message }, result.ok ? 200 : result.status);
+      }
+
+      const getMatch = path.match(/^\/picking\/sessions\/(\d+)$/);
+      if (method === 'GET' && getMatch) {
+        const result = getPickingSession({ db, sessionId: Number(getMatch[1]) });
+        return json(result.ok ? { success: true, data: result.session } : { success: false, message: result.message }, result.ok ? 200 : result.status);
+      }
+
+      const itemMatch = path.match(/^\/picking\/sessions\/(\d+)\/items\/(\d+)$/);
+      if (method === 'PATCH' && itemMatch) {
+        const result = await updatePickingSessionItem({
+          supabase,
+          db,
+          sessionId: Number(itemMatch[1]),
+          productId: Number(itemMatch[2]),
+          status: body.status,
+          collectedQty: body.collectedQty,
+          moveIndex: body.moveIndex,
+          syncChangesToSupabase,
+        });
+        return json(result.ok ? { success: true, data: result.session } : { success: false, message: result.message }, result.ok ? 200 : result.status);
+      }
+
+      const navMatch = path.match(/^\/picking\/sessions\/(\d+)\/navigate$/);
+      if (method === 'PATCH' && navMatch) {
+        const result = await updatePickingSessionItem({
+          supabase,
+          db,
+          sessionId: Number(navMatch[1]),
+          moveIndex: Number(body.moveIndex),
+          syncChangesToSupabase,
+        });
+        return json(result.ok ? { success: true, data: result.session } : { success: false, message: result.message }, result.ok ? 200 : result.status);
+      }
     }
 
     return json({ success: false, message: `Route not found: ${method} ${path}` }, 404);

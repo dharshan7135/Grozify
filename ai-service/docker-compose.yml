@@ -1,0 +1,27 @@
+services:
+  sms-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sms-ai-service
+    restart: unless-stopped
+    ports:
+      - "${AI_SERVICE_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      ERP_WORKSPACE_ROOT: /workspace/erp
+      CHROMA_PERSIST_DIR: /data/chroma
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b-instruct}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    volumes:
+      # Mount ERP repo read-only so the AI service can index code without ever modifying it
+      - ..:/workspace/erp:ro
+      - sms_chroma_data:/data/chroma
+      - sms_models_cache:/root/.cache
+
+volumes:
+  sms_chroma_data:
+  sms_models_cache:

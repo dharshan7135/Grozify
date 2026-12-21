@@ -109,6 +109,52 @@ export function PosPage() {
     };
   }, [loadPosData]);
 
+  // Live SMS Agent visual automation listener
+  useEffect(() => {
+    const onSmsAction = (e) => {
+      const { type, query, productId, name, quantity, paymentMethod } = e?.detail || {};
+      if (!type) return;
+
+      if (type === 'POS_RESET_FOR_SMS') {
+        setSelectedCategory('');
+        setSearch('');
+        setCart([]);
+        searchInputRef.current?.focus();
+      } else if (type === 'POS_SEARCH') {
+        setSelectedCategory('');
+        setSearch(String(query || ''));
+        searchInputRef.current?.focus();
+      } else if (type === 'POS_ADD_ITEM') {
+        const target =
+          products.find((p) => Number(p.id) === Number(productId)) ||
+          products.find((p) => p.name.toLowerCase() === String(name || '').toLowerCase());
+        if (target) {
+          setFlashedProductId(target.id);
+          setTimeout(() => setFlashedProductId((cur) => (cur === target.id ? null : cur)), 650);
+          setCart((prev) => {
+            const qty = Math.max(1, Number(quantity || 1));
+            const existing = prev.find((c) => c.product.id === target.id);
+            if (existing) {
+              return prev.map((c) =>
+                c.product.id === target.id ? { ...c, quantity: c.quantity + qty } : c
+              );
+            }
+            return [...prev, { product: target, quantity: qty, discountAmount: 0 }];
+          });
+        }
+      } else if (type === 'POS_SET_PAYMENT') {
+        if (paymentMethod) setPaymentMode(String(paymentMethod).toUpperCase());
+      } else if (type === 'POS_BILL_COMPLETED') {
+        setCart([]);
+        setSearch('');
+        loadPosData({ silent: true });
+      }
+    };
+
+    window.addEventListener('sms:ui-action', onSmsAction);
+    return () => window.removeEventListener('sms:ui-action', onSmsAction);
+  }, [products, loadPosData]);
+
   const selectedCustomer = useMemo(
     () => customers.find((c) => String(c.id) === String(selectedCustomerId)) || null,
     [customers, selectedCustomerId]

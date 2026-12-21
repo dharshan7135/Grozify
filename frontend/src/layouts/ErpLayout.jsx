@@ -43,6 +43,7 @@ import { formatDateIN, formatTime12, formatINR, formatDateTimeIN } from '../util
 import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { getStaffHomeRoute } from '../config/constants';
+import { SmsAssistant } from '../components/sms/SmsAssistant';
 
 const NAV_GROUPS = [
   {
@@ -893,6 +894,7 @@ export function ErpLayout() {
       </Modal>
 
       {/* Keyboard Shortcuts Modal */}
+      <SmsAssistant />
       <Modal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} title="Keyboard Shortcuts" size="sm">
         <div className="divide-y text-xs" style={{ borderColor: 'var(--color-border)' }}>
           {SHORTCUTS.map((s) => (
