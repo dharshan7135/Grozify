@@ -448,8 +448,8 @@ export function EmployeesPage() {
 
       {/* TAB 1: DAILY ATTENDANCE */}
       {tab === 'attendance' && (
-        <div className="erp-card overflow-hidden">
-          <table className="w-full text-left text-xs border-collapse">
+        <div className="erp-card overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left text-xs border-collapse">
             <thead>
               <tr
                 className="border-b text-[11px] uppercase tracking-wider"
@@ -545,8 +545,8 @@ export function EmployeesPage() {
 
       {/* TAB 2: SALARY & PAYROLL */}
       {tab === 'payroll' && (
-        <div className="erp-card overflow-hidden">
-          <table className="w-full text-left text-xs border-collapse">
+        <div className="erp-card overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-xs border-collapse">
             <thead>
               <tr
                 className="border-b text-[11px] uppercase tracking-wider"

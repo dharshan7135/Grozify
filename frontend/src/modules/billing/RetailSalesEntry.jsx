@@ -719,9 +719,9 @@ export function RetailSalesEntry({ onViewBills }) {
           </div>
         </div>
 
-        {/* Spreadsheet-style Line Items Grid (fits 100% width, zero horizontal scroll) */}
-        <div className="w-full border-b overflow-visible" style={{ borderColor: 'var(--color-border)' }}>
-          <table className="w-full table-fixed text-xs border-collapse">
+        {/* Spreadsheet-style Line Items Grid (100% width on desktop, scrollable on mobile/tablet) */}
+        <div className="w-full border-b overflow-x-auto lg:overflow-visible" style={{ borderColor: 'var(--color-border)' }}>
+          <table className="w-full min-w-[780px] lg:min-w-0 table-fixed text-xs border-collapse">
             <thead
               style={{ backgroundColor: 'var(--color-surface-subtle)', color: 'var(--color-ink)' }}
             >

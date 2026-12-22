@@ -61,7 +61,7 @@ export function DataTable({
 
   return (
     <div className="erp-card overflow-hidden">
-      <div className="overflow-x-auto lg:overflow-x-visible">
+      <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr

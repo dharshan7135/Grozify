@@ -64,9 +64,20 @@ export function StorefrontShell() {
   // Filters & sorting
   const [search, setSearch] = useState('');
   const [selectedCat, setSelectedCat] = useState('');
+  const [selectedBrands, setSelectedBrands] = useState([]);
+  const [priceMax, setPriceMax] = useState(null);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [dealsOnly, setDealsOnly] = useState(false);
   const [sortBy, setSortBy] = useState('featured');
+  const [showCategoryGrid, setShowCategoryGrid] = useState(false);
+  const [activeSubNav, setActiveSubNav] = useState('all');
+  const [deliveryLocation, setDeliveryLocation] = useState(() => {
+    try {
+      return localStorage.getItem('grozify_delivery_location') || 'Dharapuram - 638656';
+    } catch {
+      return 'Dharapuram - 638656';
+    }
+  });
 
   // Customer session
   const [customer, setCustomer] = useState(() => {
@@ -216,17 +227,27 @@ export function StorefrontShell() {
     []
   );
 
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const authParam = params.get('auth');
+    if (authParam === 'staff' || authParam === 'customer') {
+      openAuthModal({ tab: authParam });
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location.search, location.pathname, navigate, openAuthModal]);
+
   const openProductOrPromptLogin = useCallback(
     (product) => {
-      if (!product?.id) return;
+      const productId = typeof product === 'object' ? product?.id : product;
+      if (!productId) return;
       if (isAuthenticated) {
-        navigate(`${baseShopPath}/product/${product.id}`);
+        navigate(`${baseShopPath}/product/${productId}`);
         return;
       }
       toast.warning(t('shop.loginRequiredToast'));
       openAuthModal({
         warning: t('shop.loginRequiredBody'),
-        targetProductId: product.id,
+        targetProductId: productId,
         tab: 'customer',
       });
     },
@@ -579,6 +600,56 @@ export function StorefrontShell() {
     }
   };
 
+  const updateDeliveryLocation = useCallback((loc) => {
+    const clean = (loc || '').trim() || 'Dharapuram - 638656';
+    setDeliveryLocation(clean);
+    try {
+      localStorage.setItem('grozify_delivery_location', clean);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleSubNav = useCallback(
+    (key) => {
+      setActiveSubNav(key);
+      if (key === 'plus') {
+        if (customer) {
+          loadMyOrders();
+        } else {
+          setAuthModalOpen(true);
+        }
+        return;
+      }
+      if (location.pathname !== (baseShopPath || '/')) {
+        navigate(baseShopPath || '/');
+      }
+      if (key === 'categories') {
+        setShowCategoryGrid(true);
+      } else if (key === 'offers') {
+        setShowCategoryGrid(false);
+        setDealsOnly(true);
+        setSortBy('savings');
+      } else if (key === 'bestsellers') {
+        setShowCategoryGrid(false);
+        setDealsOnly(false);
+        setSortBy('featured');
+      } else if (key === 'new') {
+        setShowCategoryGrid(false);
+        setDealsOnly(false);
+        setSortBy('name');
+      } else {
+        setShowCategoryGrid(false);
+        setDealsOnly(false);
+        setSelectedCat('');
+        setSelectedBrands([]);
+        setPriceMax(null);
+        setSortBy('featured');
+      }
+    },
+    [customer, location.pathname, baseShopPath, navigate]
+  );
+
   const storePhoneClean = (catalog.store.phone || '9894010000').replace(/\D/g, '').slice(-10);
 
   const value = {
@@ -589,12 +660,22 @@ export function StorefrontShell() {
     setSearch,
     selectedCat,
     setSelectedCat,
+    selectedBrands,
+    setSelectedBrands,
+    priceMax,
+    setPriceMax,
     inStockOnly,
     setInStockOnly,
     dealsOnly,
     setDealsOnly,
     sortBy,
     setSortBy,
+    showCategoryGrid,
+    setShowCategoryGrid,
+    activeSubNav,
+    handleSubNav,
+    deliveryLocation,
+    updateDeliveryLocation,
     customer,
     staffUser,
     isAuthenticated,
@@ -636,6 +717,16 @@ export function StorefrontShell() {
           totalCartCount={totalCartCount}
           cartSubtotal={cartSummary.subtotal}
           onOpenCart={() => setCartOpen(true)}
+          deliveryLocation={deliveryLocation}
+          onUpdateDeliveryLocation={updateDeliveryLocation}
+          activeSubNav={activeSubNav}
+          onSubNav={handleSubNav}
+          categories={catalog.categories}
+          selectedCat={selectedCat}
+          onSelectCat={(val) => {
+            setSelectedCat(val);
+            if (location.pathname !== (baseShopPath || '/')) navigate(baseShopPath || '/');
+          }}
         />
 
         <div className="flex-1 flex flex-col">

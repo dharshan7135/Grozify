@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Save, Download, RotateCcw, Upload } from 'lucide-react';
+import { Save, Download, RotateCcw, Upload, Trash2 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -17,6 +17,8 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [clearDemoConfirmOpen, setClearDemoConfirmOpen] = useState(false);
+  const [clearingDemo, setClearingDemo] = useState(false);
 
   const loadSettings = async () => {
     setLoading(true);
@@ -87,6 +89,20 @@ export function SettingsPage() {
     }
   };
 
+  const handleClearDemo = async () => {
+    setClearingDemo(true);
+    try {
+      const res = await api.post('/settings/clear-demo');
+      toast.success(res.data?.message || 'All demo data removed. Only registered data remains.');
+      setClearDemoConfirmOpen(false);
+      loadSettings();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setClearingDemo(false);
+    }
+  };
+
   if (loading || !form) return <div className="erp-card p-8 text-sm">Loading store configuration...</div>;
 
   return (
@@ -104,7 +120,10 @@ export function SettingsPage() {
               <Upload className="h-3.5 w-3.5" /> Restore Config
               <input type="file" accept=".json" className="hidden" onChange={handleRestoreFile} />
             </label>
-            <Button variant="danger" size="sm" onClick={() => setResetConfirmOpen(true)}>
+            <Button variant="danger" size="sm" onClick={() => setClearDemoConfirmOpen(true)}>
+              <Trash2 className="h-3.5 w-3.5" /> Remove Demo Data
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setResetConfirmOpen(true)}>
               <RotateCcw className="h-3.5 w-3.5" /> Reset Demo Data
             </Button>
           </>
@@ -212,6 +231,16 @@ export function SettingsPage() {
         message="This will wipe and re-seed all demonstration products, batches, sample sales, and demo customers while keeping non-demo live records intact. Continue?"
         confirmLabel="Reset Demo Dataset"
         loading={resetting}
+      />
+
+      <ConfirmDialog
+        open={clearDemoConfirmOpen}
+        onClose={() => setClearDemoConfirmOpen(false)}
+        onConfirm={handleClearDemo}
+        title="Remove Demo Data (Keep Registered Only)"
+        message="This will permanently delete all seeded/demo customers, demo staff, demo orders, demo sales, and demo records from the database, keeping only registered users, registered customers, live products, and store settings. Continue?"
+        confirmLabel="Remove All Demo Data"
+        loading={clearingDemo}
       />
     </div>
   );

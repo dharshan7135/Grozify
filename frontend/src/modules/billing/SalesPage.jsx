@@ -274,8 +274,8 @@ export function SalesPage({ embedded = false }) {
       >
         {detail && (
           <div className="space-y-4 text-xs">
-            <div className="border rounded-md overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
-              <table className="w-full text-left">
+            <div className="border rounded-md overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
+              <table className="w-full min-w-[520px] text-left">
                 <thead className="border-b" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
                   <tr>
                     <th className="p-2">Product</th>

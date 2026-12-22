@@ -215,6 +215,19 @@ export async function supabaseApiAdapter(config) {
     return wrapSuccess(res, config);
   }
 
+  if (method === 'POST' && path === '/storefront/terminal-order') {
+    const res = await callEdge('POST', '/storefront/terminal-order', body, token, config);
+    lastSnapshotAt = 0;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('smartmart_sync_pulse', String(Date.now()));
+      } catch {
+        // ignore storage quota
+      }
+    }
+    return wrapSuccess(res, config);
+  }
+
   // Serialized ERP Snapshot -> Business Logic -> Relational Postgres Sync
   return enqueue(async () => {
     const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
@@ -237,16 +250,23 @@ export async function supabaseApiAdapter(config) {
     if (pendingSave) {
       const savePayload = pendingSave;
       pendingSave = null;
-      const syncRes = await callEdge(
-        'POST',
-        '/sync',
-        {
-          data: savePayload.db,
-          forceReplaceAll: savePayload.forceReplaceAll,
-        },
-        token,
-        config
-      );
+      let syncRes;
+      try {
+        syncRes = await callEdge(
+          'POST',
+          '/sync',
+          {
+            data: savePayload.db,
+            forceReplaceAll: savePayload.forceReplaceAll,
+          },
+          token,
+          config
+        );
+      } catch (syncErr) {
+        lastSnapshotAt = 0;
+        setDbCache(null);
+        throw syncErr;
+      }
       if (syncRes?.data) {
         setDbCache(syncRes.data);
         lastSnapshotAt = Date.now();

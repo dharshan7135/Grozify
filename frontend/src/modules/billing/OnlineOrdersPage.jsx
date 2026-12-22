@@ -184,8 +184,8 @@ export function OnlineOrdersPage({ embedded = false }) {
               </div>
             )}
 
-            <div className="border rounded-md overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
-              <table className="w-full text-left">
+            <div className="border rounded-md overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
+              <table className="w-full min-w-[540px] text-left">
                 <thead className="border-b" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
                   <tr>
                     <th className="p-2">Product</th>

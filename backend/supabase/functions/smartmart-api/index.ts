@@ -251,6 +251,7 @@ Deno.serve(async (req: Request) => {
             sellingPrice: Number(p.sellingPrice),
             mrp: Number(p.mrp),
             taxRate: Number(p.taxRate || 0),
+            description: p.description || null,
             imageUrl: p.imageUrl || null,
             availableStock: avail,
             inStock: avail > 0,
@@ -713,6 +714,146 @@ Deno.serve(async (req: Request) => {
           items: order.items.map((it: any) => ({ ...it, product: prodsMap.get(it.productId) || null })),
         },
       });
+    }
+
+    // 7b. Self-Service Terminal Kiosk Order (Guest/Walk-in Instant Sale + Stock Deduction)
+    if (method === "POST" && path === "/storefront/terminal-order") {
+      const itemsInput = Array.isArray(body?.items) ? body.items : [];
+      if (itemsInput.length === 0) {
+        return jsonResponse({ success: false, message: "No items selected." }, 400);
+      }
+
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const prodsMap = new Map((db.products || []).map((p: any) => [Number(p.id), p]));
+      const saleItems: any[] = [];
+      let subtotal = 0;
+      let taxAmount = 0;
+      let totalCost = 0;
+      let txIdSeq = nextId(db.inventoryTransactions || []);
+      const txToInsert: any[] = [];
+      const batchUpdates: Array<{ id: number; availableQty: number; status: string }> = [];
+
+      for (const line of itemsInput) {
+        const pid = Number(line.productId);
+        const qty = roundQty(line.quantity);
+        const prod = prodsMap.get(pid);
+        if (!prod || qty <= 0) {
+          return jsonResponse({ success: false, message: "Invalid product or quantity." }, 400);
+        }
+
+        const pBatches = (db.batches || [])
+          .filter(
+            (b: any) =>
+              Number(b.productId) === pid &&
+              b.status === "ACTIVE" &&
+              Number(b.availableQty || 0) - Number(b.reservedQty || 0) > 0 &&
+              (!b.expiryDate || new Date(b.expiryDate) > now)
+          )
+          .sort((a: any, b: any) => {
+            const ea = a.expiryDate ? new Date(a.expiryDate).getTime() : Number.MAX_SAFE_INTEGER;
+            const eb = b.expiryDate ? new Date(b.expiryDate).getTime() : Number.MAX_SAFE_INTEGER;
+            return ea - eb;
+          });
+
+        const totalAvail = pBatches.reduce(
+          (s: number, b: any) => s + Math.max(0, Number(b.availableQty || 0) - Number(b.reservedQty || 0)),
+          0
+        );
+        if (totalAvail < qty) {
+          return jsonResponse({ success: false, message: `Insufficient stock for ${prod.name}.` }, 409);
+        }
+
+        let rem = qty;
+        let lineCost = 0;
+        for (const b of pBatches) {
+          if (rem <= 0) break;
+          const free = Math.max(0, Number(b.availableQty || 0) - Number(b.reservedQty || 0));
+          const take = roundQty(Math.min(free, rem));
+          if (take <= 0) continue;
+          const nextAvail = roundQty(Number(b.availableQty || 0) - take);
+          const nextStatus = nextAvail <= 0 ? "DEPLETED" : b.status;
+          b.availableQty = nextAvail;
+          b.status = nextStatus;
+          batchUpdates.push({ id: b.id, availableQty: nextAvail, status: nextStatus });
+          lineCost += take * Number(b.costPrice || prod.purchasePrice || 0);
+          txToInsert.push({
+            id: txIdSeq++,
+            productId: pid,
+            batchId: b.id,
+            type: "SALE_OUT",
+            quantityChange: -take,
+            balanceAfter: nextAvail,
+            unitCost: Number(b.costPrice || prod.purchasePrice || 0),
+            location: b.location || "Kiosk",
+            referenceType: "TERMINAL",
+            referenceId: null,
+            reason: "Self-service terminal kiosk sale",
+            createdById: null,
+            createdAt: nowIso,
+            isDemo: false,
+          });
+          rem = roundQty(rem - take);
+        }
+
+        const unitPrice = roundMoney(prod.sellingPrice);
+        const lineSub = roundMoney(unitPrice * qty);
+        const rate = Number(prod.taxRate || 0);
+        const lineTax = roundMoney((lineSub * rate) / 100);
+        subtotal = roundMoney(subtotal + lineSub);
+        taxAmount = roundMoney(taxAmount + lineTax);
+        totalCost = roundMoney(totalCost + lineCost);
+
+        saleItems.push({
+          productId: pid,
+          productName: prod.name,
+          sku: prod.sku,
+          quantity: qty,
+          unitPrice,
+          taxRate: rate,
+          taxAmount: lineTax,
+          lineTotal: roundMoney(lineSub + lineTax),
+        });
+      }
+
+      const totalAmount = roundMoney(subtotal + taxAmount);
+      const saleId = nextId(db.sales || []);
+      const prefix = db.settings?.invoicePrefix || "SMS";
+      const nextNum = Number(db.settings?.nextInvoiceNumber || 1001);
+      const invoiceNumber = `${prefix}-K${nextNum}`;
+      const payMethod = String(body?.paymentMethod || "UPI").toUpperCase();
+
+      const saleRow = {
+        id: saleId,
+        invoiceNumber,
+        saleDate: nowIso,
+        channel: "TERMINAL",
+        customerId: null,
+        cashierId: null,
+        subtotal,
+        discountAmount: 0,
+        taxAmount,
+        totalAmount,
+        paidAmount: totalAmount,
+        dueAmount: 0,
+        paymentMethod: payMethod,
+        paymentStatus: "PAID",
+        status: "COMPLETED",
+        notes: "Self-service kiosk order",
+        items: saleItems,
+        isDemo: false,
+      };
+
+      for (const bu of batchUpdates) {
+        await supabase.from("product_batches").update({ availableQty: bu.availableQty, status: bu.status }).eq("id", bu.id);
+      }
+      if (txToInsert.length > 0) {
+        await supabase.from("inventory_transactions").insert(txToInsert);
+      }
+      await supabase.from("sales").insert(saleRow);
+      await supabase.from("store_settings").update({ nextInvoiceNumber: nextNum + 1 }).eq("id", 1);
+
+      return jsonResponse({ success: true, data: saleRow });
     }
 
     // 8. Authenticated Staff Full Snapshot Read

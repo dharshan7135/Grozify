@@ -32,6 +32,7 @@ import {
   Keyboard,
   Sun,
   Moon,
+  Wallet,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -56,6 +57,7 @@ const NAV_GROUPS = [
       { to: '/retail-sales', labelKey: 'nav.retailSales', icon: FileSpreadsheet, perm: 'pos.access' },
       { to: '/quotations', labelKey: 'nav.quotations', icon: ClipboardList, perm: 'pos.access' },
       { to: '/employees', labelKey: 'nav.employees', icon: UserCog, perm: 'employees.view' },
+      { to: '/expenses', labelKey: 'nav.expenses', icon: Wallet, perm: 'expenses.manage' },
       { to: '/notifications', labelKey: 'nav.notifications', icon: Bell, perm: 'dashboard.view', showUnreadBadge: true },
     ],
   },
@@ -757,7 +759,7 @@ export function ErpLayout() {
                     onClick={async () => {
                       setProfileOpen(false);
                       await logout();
-                      navigate('/login');
+                      navigate('/?auth=staff', { replace: true });
                     }}
                     className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-[var(--color-surface-hover)] cursor-pointer"
                     style={{ color: 'var(--color-danger)' }}

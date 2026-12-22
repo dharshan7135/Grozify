@@ -41,6 +41,7 @@ export function AccountOrdersModal({
 }) {
   const { t, lang, productName } = useLanguage();
   const [activeTab, setActiveTab] = useState('orders'); // orders | profile
+  const [orderFilter, setOrderFilter] = useState('all'); // all | active | delivered | cancelled
   const [addingAddr, setAddingAddr] = useState(false);
   const [savingAddr, setSavingAddr] = useState(false);
   const [addrForm, setAddrForm] = useState({
@@ -157,7 +158,41 @@ export function AccountOrdersModal({
             </div>
           ) : (
             <div className="space-y-3 text-xs">
-              {orders.map((o) => {
+              {/* Panel 8: Order Status Filter Tabs */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { key: 'all', en: 'All Orders', ta: 'அனைத்தும்' },
+                  { key: 'active', en: 'In Progress', ta: 'நடைபெறுபவை' },
+                  { key: 'delivered', en: 'Delivered', ta: 'வழங்கப்பட்டது' },
+                  { key: 'cancelled', en: 'Cancelled', ta: 'ரத்து' },
+                ].map((f) => {
+                  const active = orderFilter === f.key;
+                  return (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => setOrderFilter(f.key)}
+                      className="px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: active ? 'var(--color-charcoal)' : 'var(--color-surface-subtle)',
+                        color: active ? '#FFFFFF' : 'var(--color-ink-muted)',
+                        borderColor: active ? 'var(--color-charcoal)' : 'var(--color-border)',
+                      }}
+                    >
+                      {lang === 'ta' ? f.ta : f.en}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {orders
+                .filter((o) => {
+                  if (orderFilter === 'delivered') return o.status === 'DELIVERED';
+                  if (orderFilter === 'cancelled') return o.status === 'CANCELLED';
+                  if (orderFilter === 'active') return o.status !== 'DELIVERED' && o.status !== 'CANCELLED';
+                  return true;
+                })
+                .map((o) => {
                 const steps = o.fulfillmentType === 'PICKUP' ? PICKUP_STEPS : DELIVERY_STEPS;
                 const currentIdx = steps.indexOf(o.status);
                 const isCancelled = o.status === 'CANCELLED';

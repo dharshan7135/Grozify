@@ -538,8 +538,8 @@ export function QuotationsPage() {
           </div>
 
           {/* Quoted Items Table */}
-          <div className="border rounded-lg overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
-            <table className="w-full text-left border-collapse">
+          <div className="border rounded-lg overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
+            <table className="w-full min-w-[640px] text-left border-collapse">
               <thead style={{ backgroundColor: 'var(--color-surface-subtle)' }}>
                 <tr className="border-b" style={{ borderColor: 'var(--color-border)' }}>
                   <th className="py-1.5 px-2.5">S.No</th>

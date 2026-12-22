@@ -1188,7 +1188,7 @@ export function SuppliersPage() {
               No products are currently below the minimum stock level.
             </div>
           ) : (
-            <div className="border rounded-md overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
+            <div className="border rounded-md overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
               <table className="w-full text-left">
                 <thead className="border-b" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
                   <tr>
@@ -1303,7 +1303,7 @@ export function SuppliersPage() {
                   </div>
                 )}
 
-                <div className="border rounded-md overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
+                <div className="border rounded-md overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
                   <table className="w-full text-left">
                     <thead className="border-b" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
                       <tr>
@@ -1378,7 +1378,7 @@ export function SuppliersPage() {
 
             {/* Sub-tab: Supplier Order History */}
             {detailTab === 'orders' && (
-              <div className="border rounded-md overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="border rounded-md overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
                 <table className="w-full text-left">
                   <thead className="border-b" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
                     <tr>
@@ -1424,7 +1424,7 @@ export function SuppliersPage() {
 
             {/* Sub-tab: Payable Ledger */}
             {detailTab === 'ledger' && (
-              <div className="border rounded-md overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="border rounded-md overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
                 <table className="w-full text-left">
                   <thead className="border-b" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
                     <tr>
@@ -1727,7 +1727,7 @@ export function SuppliersPage() {
                 })}
               </div>
 
-              <div className="border rounded-md overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="border rounded-md overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
                 <table className="w-full text-left">
                   <thead className="border-b" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
                     <tr>

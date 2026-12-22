@@ -5,6 +5,7 @@ import { ToastProvider } from './contexts/ToastContext';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { WebsiteLockedScreen } from './components/WebsiteLockedScreen';
+import { IntroSplashOverlay } from './components/IntroSplashOverlay';
 import { MorphingInfinity } from '@/components/loading-ui/morphing-infinity';
 import { ErpLayout } from './layouts/ErpLayout';
 import { getLockoutState, LOCKOUT_EVENT } from './utils/authLockout';
@@ -12,10 +13,10 @@ import { getLockoutState, LOCKOUT_EVENT } from './utils/authLockout';
 const lazyPage = (importer, exportName) =>
   lazy(() => importer().then((m) => ({ default: m[exportName] })));
 
-const LoginPage = lazyPage(() => import('./pages/LoginPage'), 'LoginPage');
 const StorefrontShell = lazyPage(() => import('./modules/storefront/StorefrontShell'), 'StorefrontShell');
 const StorefrontPage = lazyPage(() => import('./modules/storefront/StorefrontPage'), 'StorefrontPage');
 const StorefrontProductPage = lazyPage(() => import('./modules/storefront/StorefrontProductPage'), 'StorefrontProductPage');
+const TerminalKioskPage = lazyPage(() => import('./modules/storefront/TerminalKioskPage'), 'TerminalKioskPage');
 const DashboardPage = lazyPage(() => import('./modules/dashboard/DashboardPage'), 'DashboardPage');
 const AnalyticsPage = lazyPage(() => import('./modules/dashboard/AnalyticsPage'), 'AnalyticsPage');
 const PosPage = lazyPage(() => import('./modules/billing/PosPage'), 'PosPage');
@@ -32,6 +33,7 @@ const CustomersPage = lazyPage(() => import('./modules/customers/CustomersPage')
 const LoyaltyPage = lazyPage(() => import('./modules/customers/LoyaltyPage'), 'LoyaltyPage');
 const CreditPage = lazyPage(() => import('./modules/customers/CreditPage'), 'CreditPage');
 const EmployeesPage = lazyPage(() => import('./modules/admin/EmployeesPage'), 'EmployeesPage');
+const ExpensesPage = lazyPage(() => import('./modules/expenses/ExpensesPage'), 'ExpensesPage');
 const SettingsPage = lazyPage(() => import('./modules/admin/SettingsPage'), 'SettingsPage');
 const NotificationsPage = lazyPage(() => import('./modules/notifications/NotificationsPage'), 'NotificationsPage');
 
@@ -41,6 +43,12 @@ function RouteLoader() {
 
 export default function App() {
   const [lockoutState, setLockoutState] = useState(getLockoutState);
+  const [showIntro, setShowIntro] = useState(() => {
+    const p = window.location.pathname;
+    const isStoreHome = p === '/' || p === '/shop';
+    const isAuthRedirect = window.location.search.includes('auth=');
+    return isStoreHome && !isAuthRedirect;
+  });
 
   useEffect(() => {
     const sync = () => setLockoutState(getLockoutState());
@@ -59,10 +67,13 @@ export default function App() {
           {lockoutState.locked ? (
             <WebsiteLockedScreen lockoutState={lockoutState} />
           ) : (
-            <BrowserRouter>
+            <>
+              {showIntro && <IntroSplashOverlay onComplete={() => setShowIntro(false)} />}
+              <BrowserRouter>
               <Suspense fallback={<RouteLoader />}>
                 <Routes>
-                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/login" element={<Navigate to="/" replace />} />
+                  <Route path="/terminal" element={<TerminalKioskPage />} />
                   <Route path="/" element={<StorefrontShell />}>
                     <Route index element={<StorefrontPage />} />
                     <Route path="product/:id" element={<StorefrontProductPage />} />
@@ -98,6 +109,7 @@ export default function App() {
                     <Route path="sales" element={<ProtectedRoute permission="sales.view"><SalesPage /></ProtectedRoute>} />
                     <Route path="analytics" element={<ProtectedRoute permission="reports.view"><AnalyticsPage /></ProtectedRoute>} />
                     <Route path="employees" element={<ProtectedRoute permission="employees.view"><EmployeesPage /></ProtectedRoute>} />
+                    <Route path="expenses" element={<ProtectedRoute permission="expenses.manage"><ExpensesPage /></ProtectedRoute>} />
                     <Route path="settings" element={<ProtectedRoute permission="settings.manage"><SettingsPage /></ProtectedRoute>} />
                     <Route path="notifications" element={<ProtectedRoute permission="dashboard.view"><NotificationsPage /></ProtectedRoute>} />
                   </Route>
@@ -106,6 +118,7 @@ export default function App() {
                 </Routes>
               </Suspense>
             </BrowserRouter>
+            </>
           )}
         </AuthProvider>
       </ToastProvider>

@@ -1,65 +1,65 @@
 @import "tailwindcss";
 
 @theme {
-  /* 60-30-10 Palette: 60% Linen (#F1ECE3), 30% Navy (#14213D), 10% Amber (#FFB020) */
-  --color-bg: #F1ECE3;
-  --color-storefront-bg: #F1ECE3;
-  --color-surface: #FAF7F2;
-  --color-surface-subtle: #E6DFD2;
-  --color-surface-hover: #DDD4C4;
-  --color-image-well: #ECE6DA;
+  /* Lime (#FFFCDD) & Emerald (#15291D) Palette */
+  --color-bg: #FFFCDD;
+  --color-storefront-bg: #FFFCDD;
+  --color-surface: #FFFFF5;
+  --color-surface-subtle: #F3F0C8;
+  --color-surface-hover: #E8E4B2;
+  --color-image-well: #F6F3D2;
 
-  /* 30% Navy (#14213D) Ink & Warm Linen Borders */
-  --color-ink: #14213D;
-  --color-ink-muted: #46536E;
-  --color-border: #D8D0C1;
-  --color-border-strong: #BEB4A2;
+  /* Emerald (#15291D) Ink & Soft Lime Borders */
+  --color-ink: #15291D;
+  --color-ink-muted: #425B4B;
+  --color-border: #DDDAA6;
+  --color-border-strong: #C2BE84;
 
-  /* Navy Dark Panel (#14213D) */
-  --color-charcoal: #14213D;
-  --color-charcoal-subtle: #0E172B;
-  --color-charcoal-ink: #F1ECE3;
-  --color-charcoal-muted: #B8C2D4;
-  --color-charcoal-border: #253860;
+  /* Emerald Dark Panel (#15291D) */
+  --color-charcoal: #15291D;
+  --color-charcoal-subtle: #0D1B12;
+  --color-charcoal-ink: #FFFCDD;
+  --color-charcoal-muted: #B8CEBF;
+  --color-charcoal-border: #284A35;
 
-  /* Active Pill / Selected Segment Control Tokens — Navy (#14213D) & Linen (#F1ECE3) */
-  --color-active-bg: #14213D;
-  --color-active-fg: #F1ECE3;
-  --color-active-ink: #F1ECE3;
-  --color-active-border: #14213D;
+  /* Active Pill / Selected Segment Control Tokens — Emerald (#15291D) & Lime (#FFFCDD) */
+  --color-active-bg: #15291D;
+  --color-active-fg: #FFFCDD;
+  --color-active-ink: #FFFCDD;
+  --color-active-border: #15291D;
 
   /* Inverse Contrast Control Tokens (Button dark / Badge dark) */
-  --color-btn-dark-bg: #14213D;
-  --color-btn-dark-fg: #F1ECE3;
-  --color-btn-dark-border: #14213D;
+  --color-btn-dark-bg: #15291D;
+  --color-btn-dark-fg: #FFFCDD;
+  --color-btn-dark-border: #15291D;
 
-  /* 10% Accent — Amber (#FFB020) paired with Navy (#14213D) Ink */
-  --color-accent: #FFB020;
-  --color-accent-hover: #E89C10;
-  --color-accent-soft: #FFF3D6;
-  --color-accent-ink: #14213D;
-  --color-accent-text: #B46E00;
+  /* Accent — Bright Lime (#D4E664) paired with Emerald (#15291D) Ink */
+  --color-accent: #D4E664;
+  --color-accent-hover: #C2D64A;
+  --color-accent-soft: #F2F6C8;
+  --color-accent-ink: #15291D;
+  --color-accent-text: #1E5631;
 
-  /* Tertiary Harmonized Navy-Slate */
-  --color-tertiary: #2C467A;
-  --color-tertiary-soft: #E8EDF5;
+  /* Tertiary Harmonized Forest */
+  --color-tertiary: #284A35;
+  --color-tertiary-soft: #E9F0EA;
 
   /* Semantic Status Tokens */
   --color-success: #1B5E3A;
   --color-success-soft: #E8F5ED;
-  --color-warning: #B46E00;
-  --color-warning-soft: #FFF3D6;
+  --color-warning: #8C6D00;
+  --color-warning-soft: #F7F3CE;
   --color-danger: #A32624;
   --color-danger-solid: #A32624;
   --color-danger-soft: #FCECEC;
-  --color-info: #14213D;
-  --color-info-soft: #E8EDF5;
+  --color-info: #15291D;
+  --color-info-soft: #E9F0EA;
 
   /* Payment Accents */
   --color-cash: #1B5E3A;
   --color-upi: #0D7B74;
-  --color-card: #14213D;
-  --color-credit: #B46E00;
+  --color-card: #15291D;
+  --color-credit: #8C6D00;
 
   /* Typography */
   --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
@@ -87,6 +87,7 @@
 
 html,
 body {
+  scroll-behavior: smooth;
   overflow-x: clip;
   background-color: var(--color-bg);
   color: var(--color-ink);
@@ -95,6 +96,7 @@ body {
 }
 
 @layer base {
+
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
   textarea {
@@ -192,10 +194,12 @@ textarea:focus-visible {
     stroke-dashoffset: 0;
     stroke-dasharray: 34 66;
   }
+
   50% {
     stroke-dashoffset: -50;
     stroke-dasharray: 54 46;
   }
+
   100% {
     stroke-dashoffset: -100;
     stroke-dasharray: 34 66;
@@ -203,22 +207,26 @@ textarea:focus-visible {
 }
 
 @keyframes infinity-morph {
+
   0%,
   100% {
     transform: scale(1, 1);
   }
+
   50% {
     transform: scale(1.05, 0.94);
   }
 }
 
 @keyframes loading-dot-pulse {
+
   0%,
   80%,
   100% {
     opacity: 0.25;
     transform: translateY(0);
   }
+
   40% {
     opacity: 1;
     transform: translateY(-2px);
@@ -276,47 +284,47 @@ textarea:focus-visible {
 .dark {
   color-scheme: dark;
 
-  /* Warm Obsidian Charcoal Dark Mode paired with Linen (#F1ECE3) & Amber (#FFB020) */
-  --color-bg: #121212;
-  --color-storefront-bg: #121212;
-  --color-surface: #1C1C1F;
-  --color-surface-subtle: #26262A;
-  --color-surface-hover: #303036;
-  --color-image-well: #26262A;
+  /* Emerald (#15291D) Dark Mode paired with Lime (#FFFCDD) */
+  --color-bg: #0B1710;
+  --color-storefront-bg: #0B1710;
+  --color-surface: #15291D;
+  --color-surface-subtle: #1D3727;
+  --color-surface-hover: #264833;
+  --color-image-well: #1D3727;
 
-  --color-ink: #F1ECE3;
-  --color-ink-muted: #A6A39B;
-  --color-border: #2E2E33;
-  --color-border-strong: #424249;
+  --color-ink: #FFFCDD;
+  --color-ink-muted: #B8CEBF;
+  --color-border: #284A35;
+  --color-border-strong: #3B684C;
 
-  --color-charcoal: #0B0B0D;
-  --color-charcoal-subtle: #161619;
-  --color-charcoal-ink: #F1ECE3;
-  --color-charcoal-muted: #A6A39B;
-  --color-charcoal-border: #2A2A30;
+  --color-charcoal: #08120C;
+  --color-charcoal-subtle: #0F1F15;
+  --color-charcoal-ink: #FFFCDD;
+  --color-charcoal-muted: #B8CEBF;
+  --color-charcoal-border: #284A35;
 
-  --color-active-bg: #FFB020;
-  --color-active-fg: #121212;
-  --color-active-ink: #121212;
-  --color-active-border: #FFB020;
+  --color-active-bg: #D4E664;
+  --color-active-fg: #15291D;
+  --color-active-ink: #15291D;
+  --color-active-border: #D4E664;
 
-  --color-btn-dark-bg: #F1ECE3;
-  --color-btn-dark-fg: #121212;
-  --color-btn-dark-border: #F1ECE3;
+  --color-btn-dark-bg: #FFFCDD;
+  --color-btn-dark-fg: #15291D;
+  --color-btn-dark-border: #FFFCDD;
 
-  --color-accent: #FFB020;
-  --color-accent-hover: #FFC14D;
-  --color-accent-soft: #2D2514;
-  --color-accent-ink: #121212;
-  --color-accent-text: #FFB020;
+  --color-accent: #D4E664;
+  --color-accent-hover: #E2F084;
+  --color-accent-soft: #1F3827;
+  --color-accent-ink: #15291D;
+  --color-accent-text: #D4E664;
 
-  --color-tertiary: #D4CFC4;
-  --color-tertiary-soft: #26262A;
+  --color-tertiary: #FFFCDD;
+  --color-tertiary-soft: #1D3727;
 
-  /* Dark-Mode Semantic Status Tokens (high contrast on #1C1C1F Charcoal surfaces) */
+  /* Dark-Mode Semantic Status Tokens */
   --color-success: #4ADE80;
   --color-success-soft: #162E22;
-  --color-warning: #FFB020;
+  --color-warning: #D4E664;
   --color-warning-soft: #2D2514;
   --color-danger: #F87171;
   --color-danger-solid: #DC2626;
@@ -361,4 +369,162 @@ textarea:focus-visible {
 
 .glassy-chamfer-card input::placeholder {
   color: rgba(203, 213, 225, 0.55) !important;
+}
+
+/* Amazon / Flipkart Storefront Scroll & Card Reveal Animations */
+@keyframes sf-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sf-card-reveal {
+  animation: sf-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sf-no-scrollbar::-webkit-scrollbar {
+  height: 6px;
+}
+
+.sf-no-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(21, 41, 29, 0.25);
+  border-radius: 9999px;
+}
+
+/* Intro Video Curtain & Storefront Motion Entrance */
+@keyframes intro-curtain-exit {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+    filter: blur(8px);
+  }
+}
+
+@keyframes storefront-motion-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sf-float-soft {
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.intro-exiting {
+  animation: intro-curtain-exit 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.storefront-motion-ready {
+  animation: storefront-motion-enter 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sf-float-soft {
+  animation: sf-float-soft 3.6s ease-in-out infinite;
+}
+
+/* Landing Page Reveal Animation (Pure CSS + React) */
+@keyframes reveal-logo-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(18px);
+    filter: blur(8px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04) translateY(-2px);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes reveal-text-slide {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+    letter-spacing: 0.35em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: 0.22em;
+  }
+}
+
+@keyframes reveal-ring-pulse {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes reveal-curtain-top {
+  0% {
+    transform: translateY(0%);
+  }
+  100% {
+    transform: translateY(-102%);
+  }
+}
+
+@keyframes reveal-curtain-bottom {
+  0% {
+    transform: translateY(0%);
+  }
+  100% {
+    transform: translateY(102%);
+  }
+}
+
+.animate-reveal-logo {
+  animation: reveal-logo-pop 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-reveal-text {
+  animation: reveal-text-slide 780ms 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-reveal-ring {
+  animation: reveal-ring-pulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-curtain-top {
+  animation: reveal-curtain-top 760ms cubic-bezier(0.77, 0, 0.175, 1) forwards;
+}
+
+.animate-curtain-bottom {
+  animation: reveal-curtain-bottom 760ms cubic-bezier(0.77, 0, 0.175, 1) forwards;
 }

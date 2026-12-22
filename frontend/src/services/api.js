@@ -59,7 +59,7 @@ api.interceptors.response.use(
       const p = window.location.pathname;
       const isPublicStorefront = p === '/' || p.startsWith('/product/') || p.startsWith('/shop') || p === '/login';
       if (!isPublicStorefront) {
-        window.location.href = '/login';
+        window.location.href = '/?auth=staff';
       }
     }
     return Promise.reject(error);

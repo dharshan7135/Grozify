@@ -22,7 +22,7 @@ export function Modal({ open, onClose, title, subtitle, children, size = 'md' })
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4"
       style={{ backgroundColor: 'rgba(32, 56, 80, 0.52)' }}
       role="dialog"
       aria-modal="true"
@@ -36,7 +36,7 @@ export function Modal({ open, onClose, title, subtitle, children, size = 'md' })
         }}
       >
         <div
-          className="flex items-start justify-between gap-4 border-b px-5 py-4"
+          className="flex items-start justify-between gap-3 border-b px-4 py-3 sm:px-5 sm:py-4"
           style={{ borderColor: 'var(--color-border)' }}
         >
           <div className="min-w-0">

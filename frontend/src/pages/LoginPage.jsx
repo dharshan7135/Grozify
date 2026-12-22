@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Store, ShieldCheck, Sun, Moon, AlertTriangle, PhoneCall, Eye, EyeOff, Lock, User, Briefcase } from 'lucide-react';
+import { Store, ShieldCheck, Sun, Moon, AlertTriangle, PhoneCall, Eye, EyeOff, Lock, User, Briefcase, Monitor } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -222,9 +222,9 @@ export function LoginPage() {
       {/* Right Secure Login Panel (Glassy Login Form v3) */}
       <div className="lg:col-span-7 glassy-login-bg flex items-center justify-center p-4 sm:p-6">
         <div className="glassy-chamfer-card w-full max-w-md p-6 sm:p-8 space-y-4">
-          {/* Role-Based Portal Switcher: Owner & Managers vs Customer */}
+          {/* Role-Based Portal Switcher: Owner & Managers vs Customer vs Terminal */}
           <div
-            className="grid grid-cols-2 p-1 rounded-xl border gap-1"
+            className="grid grid-cols-3 p-1 rounded-xl border gap-1"
             style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderColor: 'rgba(148,197,255,0.2)' }}
           >
             <button
@@ -234,14 +234,14 @@ export function LoginPage() {
                 setEmail('');
                 setPassword('');
               }}
-              className="py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1 transition-colors"
               style={{
                 backgroundColor: accountTab === 'staff' ? '#38BDF8' : 'transparent',
                 color: accountTab === 'staff' ? '#070B13' : '#CBD5E1',
               }}
             >
               <Briefcase className="h-3.5 w-3.5" />
-              Owner &amp; Managers
+              <span className="truncate">Owner / Staff</span>
             </button>
             <button
               type="button"
@@ -250,14 +250,22 @@ export function LoginPage() {
                 setEmail('');
                 setPassword('');
               }}
-              className="py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1 transition-colors"
               style={{
                 backgroundColor: accountTab === 'customer' ? '#38BDF8' : 'transparent',
                 color: accountTab === 'customer' ? '#070B13' : '#CBD5E1',
               }}
             >
               <User className="h-3.5 w-3.5" />
-              Customer Storefront
+              Customer
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/terminal')}
+              className="py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1 transition-colors text-[#FFB020] hover:bg-white/10"
+            >
+              <Monitor className="h-3.5 w-3.5" />
+              Terminal
             </button>
           </div>
 

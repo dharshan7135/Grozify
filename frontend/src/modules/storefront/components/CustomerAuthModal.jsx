@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Eye, EyeOff, AlertTriangle, ShieldCheck, User, Briefcase, PhoneCall, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, AlertTriangle, ShieldCheck, User, Briefcase, PhoneCall, Sparkles, Monitor, Lock, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { ADMIN_SUPPORT_CONTACTS, APP_DEFAULTS, DEMO_STAFF_ACCOUNTS } from '../../../config/constants';
 import { getLockoutState, getRemainingAttempts, MAX_LOGIN_ATTEMPTS } from '../../../utils/authLockout';
@@ -23,6 +24,7 @@ export function CustomerAuthModal({
   staffSubmitting,
   warningMessage,
 }) {
+  const navigate = useNavigate();
   const { t, lang } = useLanguage();
   const [showPass, setShowPass] = useState(false);
 
@@ -75,9 +77,57 @@ export function CustomerAuthModal({
           ? 'பொருள் விவரங்கள் மற்றும் ஆர்டர்களுக்கு உங்கள் பதிவு செய்யப்பட்ட ID மூலம் உள்நுழையவும்'
           : 'Sign in with your verified Customer ID, phone, or email'
       }
-      size="sm"
+      size="lg"
     >
-      <div className="glassy-chamfer-card p-4 space-y-4 text-sm">
+      {(() => {
+        const isFlipped = isStaffTab || (showDemo && authMode === 'register');
+        return (
+      <div className="space-y-4 text-sm" style={{ color: 'var(--color-ink)' }}>
+        {/* Top Account Role Switcher: Customer vs Staff / Owner vs Terminal */}
+        <div
+          className="grid grid-cols-3 gap-1.5 p-1.5 rounded-xl border"
+          style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}
+        >
+          <button
+            type="button"
+            onClick={() => onAccountTypeChange?.('customer')}
+            className="py-2 px-2 rounded-lg text-xs font-bold cursor-pointer transition-all inline-flex items-center justify-center gap-1.5"
+            style={{
+              backgroundColor: !isStaffTab ? 'var(--color-active-bg)' : 'transparent',
+              color: !isStaffTab ? 'var(--color-active-fg)' : 'var(--color-ink-muted)',
+              boxShadow: !isStaffTab ? 'var(--shadow-1)' : 'none',
+            }}
+          >
+            <User className="h-3.5 w-3.5 shrink-0" />
+            <span>{t('shop.customerTab')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onAccountTypeChange?.('staff')}
+            className="py-2 px-2 rounded-lg text-xs font-bold cursor-pointer transition-all inline-flex items-center justify-center gap-1.5"
+            style={{
+              backgroundColor: isStaffTab ? 'var(--color-active-bg)' : 'transparent',
+              color: isStaffTab ? 'var(--color-active-fg)' : 'var(--color-ink-muted)',
+              boxShadow: isStaffTab ? 'var(--shadow-1)' : 'none',
+            }}
+          >
+            <Briefcase className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{lang === 'ta' ? 'ஊழியர்' : 'Staff / Owner'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose?.();
+              navigate('/terminal');
+            }}
+            className="py-2 px-2 rounded-lg text-xs font-bold cursor-pointer transition-all inline-flex items-center justify-center gap-1.5 hover:bg-[var(--color-surface-hover)]"
+            style={{ color: 'var(--color-accent-text)' }}
+          >
+            <Monitor className="h-3.5 w-3.5 shrink-0" />
+            <span>Terminal</span>
+          </button>
+        </div>
+
         {/* Product Click Auth Gate Warning OR Failed Login Warning */}
         {(warningMessage || lockState.failedAttempts > 0) && (
           <div
@@ -109,36 +159,94 @@ export function CustomerAuthModal({
           </div>
         )}
 
-        {/* Top Account Role Switcher: Customer vs Employee / Owner */}
+        {/* Animated Diagonal Split-Panel Stage */}
         <div
-          className="grid grid-cols-2 gap-1 p-1 rounded-xl border"
-          style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}
+          className="relative rounded-2xl border overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[370px]"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            borderColor: 'var(--color-border-strong)',
+            boxShadow: 'var(--shadow-2)',
+          }}
         >
-          <button
-            type="button"
-            onClick={() => onAccountTypeChange?.('customer')}
-            className="py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5"
+          {/* Animated Diagonal Welcome / Info Curtain */}
+          <div
+            className={`relative md:col-span-5 p-5 sm:p-6 flex flex-col justify-between text-[#FFFCDD] overflow-hidden transition-all duration-700 ease-in-out ${
+              isFlipped ? 'md:order-1' : 'md:order-2'
+            }`}
             style={{
-              backgroundColor: !isStaffTab ? 'var(--color-active-bg)' : 'transparent',
-              color: !isStaffTab ? 'var(--color-active-fg)' : 'var(--color-ink-muted)',
+              background: 'linear-gradient(145deg, #15291D 0%, #244632 55%, #0D1B12 100%)',
             }}
           >
-            <User className="h-3.5 w-3.5" />
-            {t('shop.customerTab')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onAccountTypeChange?.('staff')}
-            className="py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5"
-            style={{
-              backgroundColor: isStaffTab ? 'var(--color-active-bg)' : 'transparent',
-              color: isStaffTab ? 'var(--color-active-fg)' : 'var(--color-ink-muted)',
-            }}
+            <div className="relative z-10 flex items-center gap-2.5">
+              <img
+                src="/SMS.png"
+                alt="Grozify"
+                className="h-10 w-10 rounded-xl object-contain bg-[#FFFCDD] p-1 shrink-0 shadow-sm"
+              />
+              <div>
+                <div className="font-display font-bold text-sm text-[#FFFCDD]">Grozify</div>
+                <div className="text-[10px] text-[#B8CEBF]">Sri Murugan Stores</div>
+              </div>
+            </div>
+
+            <div
+              key={`${accountType}-${authMode}`}
+              className="relative z-10 py-4 space-y-2 transition-all duration-500 sf-card-reveal"
+            >
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                style={{ backgroundColor: '#D4E664', color: '#15291D' }}
+              >
+                <ShieldCheck className="h-3 w-3" />
+                {isStaffTab ? (lang === 'ta' ? 'அங்கீகரிக்கப்பட்ட ERP' : 'Verified ERP') : (lang === 'ta' ? 'கடை போர்டல்' : 'Store Portal')}
+              </span>
+              <h4 className="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-[#FFFCDD] leading-tight">
+                {isStaffTab
+                  ? lang === 'ta'
+                    ? 'பணியாளர் உள்நுழைவு'
+                    : 'STAFF & OWNER ACCESS'
+                  : authMode === 'register'
+                  ? lang === 'ta'
+                    ? 'வணக்கம் நண்பரே!'
+                    : 'JOIN GROZIFY!'
+                  : lang === 'ta'
+                  ? 'மீண்டும் வருக!'
+                  : 'WELCOME BACK!'}
+              </h4>
+              <p className="text-xs leading-relaxed text-[#B8CEBF]">
+                {isStaffTab
+                  ? lang === 'ta'
+                    ? 'உங்கள் ஊழியர் ID மற்றும் கடவுச்சொல் மூலம் ERP டாஷ்போர்டை அணுகவும்.'
+                    : 'Sign in with your verified Employee ID or Owner credentials to manage billing, stock & store reports.'
+                  : authMode === 'register'
+                  ? lang === 'ta'
+                    ? 'உங்கள் கணக்கை உருவாக்கி நேரடி விலையில் ஆர்டர் செய்யுங்கள்.'
+                    : 'Create your customer profile to unlock live store prices, order tracking & loyalty rewards.'
+                  : lang === 'ta'
+                  ? 'உங்களை மீண்டும் சந்திப்பதில் மகிழ்ச்சி. ஆர்டர் செய்ய உள்நுழையவும்.'
+                  : 'We are happy to have you with us again. Sign in to view product details and track your orders.'}
+              </p>
+            </div>
+
+            <div className="relative z-10 text-[11px] text-[#B8CEBF] border-t border-white/15 pt-3 space-y-1">
+              <div className="font-semibold text-[#FFFCDD]">{t('shop.needIdTitle')}</div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono-num text-[#D4E664] font-semibold">
+                {ADMIN_SUPPORT_CONTACTS.map((c) => (
+                  <a key={c.phone} href={c.href} className="inline-flex items-center gap-1 hover:underline">
+                    <PhoneCall className="h-3 w-3" /> {c.phone}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Animated Form Panel */}
+          <div
+            key={`form-${accountType}-${authMode}`}
+            className={`md:col-span-7 p-5 sm:p-6 flex flex-col justify-center space-y-3.5 transition-all duration-500 sf-card-reveal ${
+              isFlipped ? 'md:order-2' : 'md:order-1'
+            }`}
           >
-            <Briefcase className="h-3.5 w-3.5" />
-            {t('shop.staffOwnerTab')}
-          </button>
-        </div>
 
         {isStaffTab ? (
           /* Employee / Owner Credential Login */
@@ -252,10 +360,14 @@ export function CustomerAuthModal({
 
                 <div
                   className="rounded-xl border p-3 flex items-center justify-between gap-2 text-xs"
-                  style={{ backgroundColor: 'var(--color-accent-soft)', borderColor: 'var(--color-border-strong)' }}
+                  style={{
+                    backgroundColor: 'var(--color-accent-soft)',
+                    borderColor: 'var(--color-border-strong)',
+                    color: 'var(--color-ink)',
+                  }}
                 >
                   <div>
-                    <div className="font-semibold flex items-center gap-1">
+                    <div className="font-bold flex items-center gap-1" style={{ color: 'var(--color-ink)' }}>
                       <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--color-accent-text)' }} />
                       {lang === 'ta' ? 'மாதிரி வாடிக்கையாளர்' : 'Demo Customer'}
                     </div>
@@ -302,27 +414,37 @@ export function CustomerAuthModal({
               )}
 
               <div>
-                <label className="block text-xs font-medium mb-1">
+                <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--color-ink)' }}>
                   {lang === 'ta'
                     ? 'வாடிக்கையாளர் ID / தொலைபேசி / மின்னஞ்சல் *'
                     : 'Customer ID / Registered Phone / Email *'}
                 </label>
-                <input
-                  required
-                  minLength={3}
-                  autoComplete="username"
-                  value={authForm.phone}
-                  onChange={(e) => onAuthFormChange((f) => ({ ...f, phone: e.target.value }))}
-                  placeholder="CUST-1001 or registered phone/email"
-                  className="w-full rounded-lg border px-3 py-2 text-sm font-mono-num"
-                />
+                <div className="relative">
+                  <User
+                    className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--color-ink-muted)' }}
+                  />
+                  <input
+                    required
+                    minLength={3}
+                    autoComplete="username"
+                    value={authForm.phone}
+                    onChange={(e) => onAuthFormChange((f) => ({ ...f, phone: e.target.value }))}
+                    placeholder="CUST-1001 or registered phone/email"
+                    className="w-full rounded-xl border pl-9 pr-3 py-2.5 text-sm font-mono-num"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium mb-1">
+                <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--color-ink)' }}>
                   {lang === 'ta' ? 'கடவுச்சொல் *' : 'Password *'}
                 </label>
                 <div className="relative">
+                  <Lock
+                    className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--color-ink-muted)' }}
+                  />
                   <input
                     type={showPass ? 'text' : 'password'}
                     required
@@ -330,7 +452,7 @@ export function CustomerAuthModal({
                     autoComplete="current-password"
                     value={authForm.password}
                     onChange={(e) => onAuthFormChange((f) => ({ ...f, password: e.target.value }))}
-                    className="w-full rounded-lg border pl-3 pr-10 py-2 text-sm"
+                    className="w-full rounded-xl border pl-9 pr-10 py-2.5 text-sm"
                   />
                   <button
                     type="button"
@@ -344,39 +466,54 @@ export function CustomerAuthModal({
                 </div>
               </div>
 
-              <Button type="submit" variant="dark" className="w-full" loading={submitting}>
-                {showDemo && authMode === 'register'
-                  ? lang === 'ta'
-                    ? 'கணக்கு உருவாக்கு'
-                    : 'Create Account'
-                  : t('shop.signIn')}
+              <Button type="submit" variant="dark" size="lg" className="w-full rounded-xl" loading={submitting}>
+                <span>
+                  {showDemo && authMode === 'register'
+                    ? lang === 'ta'
+                      ? 'கணக்கு உருவாக்கு'
+                      : 'Create Account'
+                    : t('shop.signIn')}
+                </span>
+                <ArrowRight className="h-4 w-4" />
               </Button>
             </form>
+
+            {showDemo && (
+              <div className="text-center text-xs pt-1" style={{ color: 'var(--color-ink-muted)' }}>
+                {authMode === 'register' ? (
+                  <>
+                    {lang === 'ta' ? 'ஏற்கனவே கணக்கு உள்ளதா?' : 'Already have an account?'}{' '}
+                    <button
+                      type="button"
+                      onClick={() => onAuthModeChange?.('login')}
+                      className="font-bold hover:underline cursor-pointer"
+                      style={{ color: 'var(--color-accent-text)' }}
+                    >
+                      {t('shop.signIn')}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {lang === 'ta' ? 'கணக்கு இல்லையா?' : "Don't have an account?"}{' '}
+                    <button
+                      type="button"
+                      onClick={() => onAuthModeChange?.('register')}
+                      className="font-bold hover:underline cursor-pointer"
+                      style={{ color: 'var(--color-accent-text)' }}
+                    >
+                      {lang === 'ta' ? 'புதிய பதிவு' : 'Sign Up'}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
-
-        {/* Administrator Contact Notice */}
-        <div
-          className="rounded-xl border p-3 text-[11px] space-y-1.5"
-          style={{
-            backgroundColor: 'var(--color-surface-subtle)',
-            borderColor: 'var(--color-border)',
-            color: 'var(--color-ink-muted)',
-          }}
-        >
-          <div className="font-bold" style={{ color: 'var(--color-ink)' }}>
-            {t('shop.needIdTitle')}
-          </div>
-          <p>{t('shop.needIdBody')}</p>
-          <div className="flex flex-wrap gap-3 pt-0.5 font-mono-num font-bold" style={{ color: 'var(--color-ink)' }}>
-            {ADMIN_SUPPORT_CONTACTS.map((c) => (
-              <a key={c.phone} href={c.href} className="inline-flex items-center gap-1 hover:underline">
-                <PhoneCall className="h-3 w-3" /> {c.phone}
-              </a>
-            ))}
           </div>
         </div>
       </div>
+        );
+      })()}
     </Modal>
   );
 }

@@ -400,15 +400,6 @@ function ensureDbMigrations(db) {
         ]
       : [];
   }
-  if (Array.isArray(db.roles)) {
-    db.roles = db.roles.filter((r) => r.name !== 'CASHIER');
-  }
-  if (Array.isArray(db.users)) {
-    db.users = db.users.filter((u) => u.email !== 'cashier@srimurugan.in');
-  }
-  if (Array.isArray(db.employees)) {
-    db.employees = db.employees.filter((e) => e.employeeCode !== 'EMP-003');
-  }
   if (db.settings && (!db.settings.address || db.settings.address.includes('Bazaar Street') || db.settings.address.includes('Cross Cut'))) {
     db.settings.address = '116/106, UDUMALAI ROAD, DHARAPURAM, Tamil Nadu';
   }
@@ -1811,6 +1802,148 @@ function dispatchRequest(config) {
     return { success: true, message: 'Demo dataset reset cleanly' };
   }
 
+  if (method === 'POST' && path === '/settings/clear-demo') {
+    const { user } = requireStaff(db, config, 'settings.manage');
+    const isReal = (row) => row && row.isDemo !== true;
+
+    const keptSales = (db.sales || []).filter(isReal);
+    const keptOnlineOrders = (db.onlineOrders || []).filter(isReal);
+    const keptPOs = (db.purchaseOrders || []).filter(isReal);
+    const keptReceipts = (db.goodsReceipts || []).filter(isReal);
+    const keptSupplierPayments = (db.supplierPayments || []).filter(isReal);
+    const keptExpenses = (db.expenses || []).filter(isReal);
+    const keptAuditLogs = (db.auditLogs || []).filter(isReal);
+    const keptQuotations = (db.quotations || []).filter(isReal);
+    const keptLoyaltyTx = (db.loyaltyTransactions || []).filter(isReal);
+
+    const refProductIds = new Set();
+    for (const row of [...keptSales, ...keptOnlineOrders, ...keptPOs, ...keptQuotations]) {
+      for (const item of row.items || []) {
+        if (item?.productId) refProductIds.add(item.productId);
+      }
+    }
+
+    const keptProducts = (db.products || []).filter((p) => isReal(p) || refProductIds.has(p.id));
+    const keptProductIds = new Set(keptProducts.map((p) => p.id));
+
+    const keptBatches = (db.batches || []).filter((b) => isReal(b) && keptProductIds.has(b.productId));
+    const keptInvTx = (db.inventoryTransactions || []).filter(
+      (tx) => isReal(tx) && keptProductIds.has(tx.productId)
+    );
+
+    const refCustomerIds = new Set([
+      ...keptSales.map((s) => s.customerId),
+      ...keptOnlineOrders.map((o) => o.customerId),
+    ].filter(Boolean));
+    const keptCustomers = (db.customers || []).filter((c) => isReal(c) || refCustomerIds.has(c.id));
+    const keptCustomerIds = new Set(keptCustomers.map((c) => c.id));
+
+    const refAddressIds = new Set(keptOnlineOrders.map((o) => o.addressId).filter(Boolean));
+    const keptAddresses = (db.addresses || []).filter(
+      (a) => (isReal(a) && keptCustomerIds.has(a.customerId)) || refAddressIds.has(a.id)
+    );
+
+    const refLoyaltyAccIds = new Set(keptLoyaltyTx.map((lt) => lt.loyaltyAccountId).filter(Boolean));
+    const keptLoyaltyAccounts = (db.loyaltyAccounts || []).filter(
+      (la) => (isReal(la) && keptCustomerIds.has(la.customerId)) || refLoyaltyAccIds.has(la.id)
+    );
+    const keptCustomerLedger = (db.customerLedger || []).filter(
+      (cl) => isReal(cl) && keptCustomerIds.has(cl.customerId)
+    );
+
+    const refUserIds = new Set([
+      user.id,
+      ...keptSales.map((s) => s.cashierId),
+      ...keptPOs.flatMap((po) => [po.createdById, po.approvedById, po.verifiedById]),
+      ...keptReceipts.map((gr) => gr.receivedById),
+      ...keptSupplierPayments.map((sp) => sp.createdById),
+      ...keptInvTx.map((tx) => tx.createdById),
+      ...keptCustomerLedger.map((cl) => cl.createdById),
+      ...keptExpenses.map((ex) => ex.createdById),
+      ...keptAuditLogs.map((al) => al.userId),
+    ].filter(Boolean));
+
+    const keptUsers = (db.users || [])
+      .filter((u) => isReal(u) || refUserIds.has(u.id))
+      .map((u) => (u.id === user.id ? { ...u, isDemo: false } : u));
+    const keptUserIds = new Set(keptUsers.map((u) => u.id));
+
+    const usedCatIds = new Set(keptProducts.map((p) => p.categoryId).filter(Boolean));
+    const usedBrandIds = new Set(keptProducts.map((p) => p.brandId).filter(Boolean));
+    const usedUnitIds = new Set(keptProducts.map((p) => p.unitId).filter(Boolean));
+
+    const keptCategories = (db.categories || []).filter((c) => isReal(c) || usedCatIds.has(c.id));
+    const keptBrands = (db.brands || []).filter((b) => isReal(b) || usedBrandIds.has(b.id));
+    const keptUnits = (db.units || []).filter((u) => isReal(u) || usedUnitIds.has(u.id));
+
+    const usedSupplierIds = new Set([
+      ...keptPOs.map((po) => po.supplierId),
+      ...keptReceipts.map((gr) => gr.supplierId),
+      ...keptBatches.map((b) => b.supplierId),
+      ...keptSupplierPayments.map((sp) => sp.supplierId),
+    ].filter(Boolean));
+    const keptSuppliers = (db.suppliers || []).filter((s) => isReal(s) || usedSupplierIds.has(s.id));
+    const keptSupplierIds = new Set(keptSuppliers.map((s) => s.id));
+
+    const cleaned = {
+      ...db,
+      users: keptUsers,
+      employees: (db.employees || []).filter((e) => isReal(e) || keptUserIds.has(e.userId)),
+      categories: keptCategories,
+      brands: keptBrands,
+      units: keptUnits,
+      suppliers: keptSuppliers,
+      products: keptProducts,
+      supplierProducts: (db.supplierProducts || []).filter(
+        (sp) => keptSupplierIds.has(sp.supplierId) && keptProductIds.has(sp.productId)
+      ),
+      purchaseOrders: keptPOs,
+      goodsReceipts: keptReceipts,
+      supplierPayments: keptSupplierPayments,
+      batches: keptBatches,
+      inventoryTransactions: keptInvTx,
+      customers: keptCustomers,
+      addresses: keptAddresses,
+      loyaltyAccounts: keptLoyaltyAccounts,
+      customerLedger: keptCustomerLedger,
+      sales: keptSales,
+      loyaltyTransactions: keptLoyaltyTx,
+      onlineOrders: keptOnlineOrders,
+      expenses: keptExpenses,
+      notifications: (db.notifications || []).filter(isReal),
+      auditLogs: keptAuditLogs,
+      quotations: keptQuotations,
+    };
+
+    const handledKeys = new Set(Object.keys(cleaned));
+    for (const [key, val] of Object.entries(db)) {
+      if (!handledKeys.has(key) && Array.isArray(val) && !['roles', 'permissions', 'idempotencyKeys'].includes(key)) {
+        cleaned[key] = val.filter(isReal);
+      }
+    }
+    cleaned.idempotencyKeys = (cleaned.sales || []).map((s) => s.idempotencyKey).filter(Boolean);
+
+    addAudit(
+      cleaned,
+      user.id,
+      'DEMO_CLEARED',
+      'SYSTEM',
+      'Removed all demo records; kept only registered & live store data'
+    );
+    saveDb(cleaned, { forceReplaceAll: true });
+    return {
+      success: true,
+      message: 'All demo data removed. Only registered & live store data remains.',
+      data: {
+        users: keptUsers.length,
+        customers: keptCustomers.length,
+        products: keptProducts.length,
+        sales: cleaned.sales.length,
+        onlineOrders: cleaned.onlineOrders.length,
+      },
+    };
+  }
+
   // ================= ANALYTICS & EXPENSES =================
   if (method === 'GET' && path === '/analytics/dashboard') {
     requireStaff(db, config, 'dashboard.view');
@@ -1822,15 +1955,28 @@ function dispatchRequest(config) {
     return { success: true, data: computeAnalyticsReport(db, query) };
   }
 
+  if (method === 'GET' && path === '/expenses') {
+    requireStaff(db, config);
+    const list = [...(db.expenses || [])].sort(
+      (a, b) => new Date(b.expenseDate || 0).getTime() - new Date(a.expenseDate || 0).getTime()
+    );
+    return { success: true, data: list };
+  }
+
   if (method === 'POST' && path === '/expenses') {
     const { user } = requireStaff(db, config, 'expenses.manage');
+    const amt = roundMoney(body.amount);
+    if (!(amt > 0)) {
+      throw httpError(400, 'Expense amount must be greater than zero.');
+    }
     const exp = {
       id: nextId(db.expenses),
       category: body.category || 'OTHER',
       description: String(body.description || 'Store expense').trim(),
-      amount: roundMoney(body.amount),
+      amount: amt,
       paymentMode: body.paymentMode || 'CASH',
-      expenseDate: new Date().toISOString(),
+      expenseDate: body.expenseDate || new Date().toISOString(),
+      reference: body.reference || null,
       createdById: user.id,
       isDemo: false,
     };
@@ -3947,6 +4093,83 @@ function dispatchRequest(config) {
       success: true,
       data: { token: `customer-token-${cust.id}`, customer: enrichCustomer(db, cust) },
     };
+  }
+
+  if (method === 'POST' && path === '/storefront/terminal-order') {
+    const rawItems = Array.isArray(body.items) ? body.items : [];
+    if (!rawItems.length) throw new HttpError(400, 'Select at least one item from the terminal.');
+    rawItems.forEach((it) => {
+      const prod = db.products.find((p) => p.id === Number(it.productId) && p.isActive !== false);
+      if (!prod) throw new HttpError(404, 'Product unavailable.');
+      const qty = Number(it.quantity || 1);
+      const avail = computeProductStocks(db, prod.id).availableStock;
+      if (qty <= 0 || avail + 1e-6 < qty) {
+        throw new HttpError(400, `Insufficient stock for ${prod.name}. Available: ${avail}`);
+      }
+    });
+
+    const saleId = nextId(db.sales);
+    const invNum = `${db.settings.invoicePrefix || APP_DEFAULTS.invoicePrefix}-${getCurrentYear()}-${String(db.settings.nextInvoiceNumber).padStart(5, '0')}`;
+    db.settings.nextInvoiceNumber = Number(db.settings.nextInvoiceNumber) + 1;
+    let subtotal = 0;
+    let taxAmount = 0;
+    const saleItems = rawItems.map((it, idx) => {
+      const prod = db.products.find((p) => p.id === Number(it.productId));
+      const qty = roundQty(it.quantity || 1);
+      const unitCost = allocateFefoBatches(db, prod.id, qty, null, 'TERMINAL', saleId, `Self-Service Terminal ${invNum}`);
+      syncProductInventoryAlerts(db, prod.id);
+      const sub = roundMoney(qty * Number(prod.sellingPrice));
+      const tax = roundMoney((sub * Number(prod.taxRate || 0)) / 100);
+      subtotal = roundMoney(subtotal + sub);
+      taxAmount = roundMoney(taxAmount + tax);
+      return {
+        id: saleId * 100 + idx + 1,
+        productId: prod.id,
+        quantity: qty,
+        unitPrice: Number(prod.sellingPrice),
+        costPrice: unitCost,
+        discountAmount: 0,
+        taxRate: Number(prod.taxRate || 0),
+        taxAmount: tax,
+        totalAmount: roundMoney(sub + tax),
+      };
+    });
+
+    const totalAmount = roundMoney(subtotal + taxAmount);
+    const payMethod = body.paymentMethod || 'UPI';
+    const nowIso = new Date().toISOString();
+    const sale = {
+      id: saleId,
+      invoiceNumber: invNum,
+      customerId: null,
+      cashierId: db.users[0]?.id || 1,
+      channel: 'TERMINAL',
+      status: 'COMPLETED',
+      subtotal,
+      discountAmount: 0,
+      loyaltyDiscount: 0,
+      taxAmount,
+      totalAmount,
+      paidAmount: totalAmount,
+      creditAmount: 0,
+      notes: 'Self-Service Vending Terminal Order',
+      createdAt: nowIso,
+      items: saleItems,
+      payments: [{ id: saleId * 10 + 1, method: payMethod, amount: totalAmount, status: 'PAID', paidAt: nowIso }],
+      isDemo: false,
+    };
+    db.sales.unshift(sale);
+    pushInboxNotification(db, {
+      category: 'BILL',
+      severity: 'INFO',
+      title: `Terminal Sale: ${invNum}`,
+      message: `Self-service terminal dispensed ${saleItems.length} item(s) (Rs. ${totalAmount.toFixed(2)} via ${payMethod}).`,
+      entityType: 'SALE',
+      entityId: saleId,
+      metadata: { invoiceNumber: invNum, totalAmount, channel: 'TERMINAL' },
+    });
+    saveDb(db);
+    return { success: true, data: buildSaleResponse(db, sale) };
   }
 
   if (method === 'POST' && path === '/storefront/register') {
