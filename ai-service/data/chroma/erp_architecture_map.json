@@ -1,0 +1,702 @@
+{
+  "erp_modules": [
+    {
+      "id": "dashboard",
+      "name": "Dashboard",
+      "route": "/dashboard",
+      "required_permission": "dashboard.view",
+      "description": "Store operations cockpit with KPIs, financial summary, stock alerts, and charts.",
+      "capabilities": [
+        "Today's sales",
+        "Stock summary",
+        "Supplier pipeline",
+        "Alerts"
+      ]
+    },
+    {
+      "id": "analytics",
+      "name": "Analytics & Reports",
+      "route": "/analytics",
+      "required_permission": "reports.view",
+      "description": "Date-ranged P&L, revenue, COGS, gross/net profit, top/slow products, and expenses.",
+      "capabilities": [
+        "Profit percentage",
+        "Revenue vs COGS",
+        "Inventory valuation",
+        "Expense tracking"
+      ]
+    },
+    {
+      "id": "billing",
+      "name": "POS & Billing",
+      "route": "/billing",
+      "required_permission": "pos.access",
+      "description": "Counter POS billing, online order fulfillment, and sales invoice register.",
+      "capabilities": [
+        "Create bill",
+        "Lookup barcode/SKU",
+        "Apply loyalty/discount",
+        "Cancel/return invoice"
+      ]
+    },
+    {
+      "id": "retail-sales",
+      "name": "Retail Sales Entry",
+      "route": "/retail-sales",
+      "required_permission": "pos.access",
+      "description": "Spreadsheet-style GST retail/wholesale billing with live rack location voice guidance.",
+      "capabilities": [
+        "GST billing",
+        "Rack location announcement"
+      ]
+    },
+    {
+      "id": "quotations",
+      "name": "Quotations",
+      "route": "/quotations",
+      "required_permission": "pos.access",
+      "description": "Bulk customer quotations and conversion to bills.",
+      "capabilities": [
+        "Create quotation",
+        "Convert quotation to bill"
+      ]
+    },
+    {
+      "id": "inventory",
+      "name": "Products & Inventory",
+      "route": "/inventory",
+      "required_permission": "inventory.view",
+      "description": "Product catalog, 2D/3D rack map (/racks), stock adjustments, transfers, reconciliation, and expiry.",
+      "capabilities": [
+        "Search products",
+        "Check stock & rack",
+        "Adjust/transfer stock",
+        "FEFO expiry dashboard"
+      ]
+    },
+    {
+      "id": "suppliers",
+      "name": "Suppliers & Purchases",
+      "route": "/suppliers",
+      "required_permission": "suppliers.view",
+      "description": "Supplier directory, Kanban PO board, purchase orders (/purchases), goods receiving, and payments.",
+      "capabilities": [
+        "List suppliers",
+        "Create PO",
+        "Approve/receive PO",
+        "Record supplier payment"
+      ]
+    },
+    {
+      "id": "customers",
+      "name": "Customers, Loyalty & Credit",
+      "route": "/customers",
+      "required_permission": "customers.view",
+      "description": "Customer directory, loyalty points (/loyalty), and credit receivables (/credit).",
+      "capabilities": [
+        "Find customer",
+        "Check credit balance",
+        "Record credit payment",
+        "Adjust loyalty points"
+      ]
+    },
+    {
+      "id": "online-orders",
+      "name": "Online Orders",
+      "route": "/online-orders",
+      "required_permission": "orders.view",
+      "description": "Customer storefront orders management, status transitions, and delivery assignment.",
+      "capabilities": [
+        "List pending orders",
+        "Update order status"
+      ]
+    },
+    {
+      "id": "picking",
+      "name": "Invoice Product Picking",
+      "route": "/sales",
+      "required_permission": "pos.access",
+      "description": "Voice-guided invoice/order product picking using Supabase rack & shelf locations.",
+      "capabilities": [
+        "Start picking session",
+        "Guide by rack",
+        "Mark collected/partial/unavailable"
+      ]
+    },
+    {
+      "id": "employees",
+      "name": "Employees & Audit",
+      "route": "/employees",
+      "required_permission": "employees.view",
+      "description": "Staff accounts, attendance, payroll, work logs, role permissions, and audit logs.",
+      "capabilities": [
+        "View staff",
+        "View audit logs"
+      ]
+    },
+    {
+      "id": "settings",
+      "name": "Store Settings",
+      "route": "/settings",
+      "required_permission": "settings.manage",
+      "description": "Store identity, GST/invoice prefix, loyalty config, alert thresholds, and backups.",
+      "capabilities": [
+        "View settings",
+        "Update settings"
+      ]
+    },
+    {
+      "id": "expenses",
+      "name": "Expense Tracker",
+      "route": "/expenses",
+      "required_permission": "expenses.manage",
+      "description": "Track store operating expenses (RENT, ELECTRICITY, SALARIES, TRANSPORT, MAINTENANCE, PACKAGING, OTHER) and profit impact.",
+      "capabilities": [
+        "List expenses",
+        "Summarize expense categories",
+        "Record new expense"
+      ]
+    },
+    {
+      "id": "racks",
+      "name": "2D & 3D Rack Map",
+      "route": "/racks",
+      "required_permission": "inventory.view",
+      "description": "Interactive 2D and 3D store floorplan showing rack/shelf coordinates and product locations.",
+      "capabilities": [
+        "Locate product on rack map",
+        "Inspect shelf stock in 2D/3D"
+      ]
+    }
+  ],
+  "erp_tools": [
+    {
+      "name": "navigate_erp",
+      "module": "navigation",
+      "requires_confirmation": false,
+      "required_permission": null,
+      "description": "Navigate the Owner/Admin ERP interface to a specific module or record via React Router."
+    },
+    {
+      "name": "search_products",
+      "module": "inventory",
+      "requires_confirmation": false,
+      "required_permission": "products.view",
+      "description": "Search ERP products by English/Tamil name, SKU, or barcode; returns stock, prices, and rack/shelf location."
+    },
+    {
+      "name": "get_low_stock_products",
+      "module": "inventory",
+      "requires_confirmation": false,
+      "required_permission": "inventory.view",
+      "description": "Retrieve all active products whose availableStock is at or below minStockLevel, along with assigned suppliers."
+    },
+    {
+      "name": "prepare_bill",
+      "module": "billing",
+      "requires_confirmation": false,
+      "required_permission": "pos.access",
+      "description": "Resolve products, check live stock, calculate GST/totals, and prepare a bill preview for confirmation (does not finalize)."
+    },
+    {
+      "name": "finalize_bill",
+      "module": "billing",
+      "requires_confirmation": true,
+      "required_permission": "pos.access",
+      "description": "Finalize a confirmed bill in Supabase, deduct stock via FEFO, and generate an invoice number."
+    },
+    {
+      "name": "prepare_purchase_orders",
+      "module": "suppliers",
+      "requires_confirmation": false,
+      "required_permission": "purchases.write",
+      "description": "Group low-stock products by their assigned suppliers and prepare draft purchase orders for owner review."
+    },
+    {
+      "name": "create_purchase_orders",
+      "module": "suppliers",
+      "requires_confirmation": true,
+      "required_permission": "purchases.write",
+      "description": "Create approved/draft purchase orders for confirmed supplier proposals."
+    },
+    {
+      "name": "adjust_inventory_stock",
+      "module": "inventory",
+      "requires_confirmation": true,
+      "required_permission": "inventory.adjust",
+      "description": "Execute a validated stock adjustment (STOCK_IN, STOCK_OUT, ADJUSTMENT, DAMAGE) after confirmation."
+    },
+    {
+      "name": "get_sales_and_profit_analytics",
+      "module": "analytics",
+      "requires_confirmation": false,
+      "required_permission": "reports.view",
+      "description": "Compute sales revenue, COGS, gross/net profit, and profit percentage for a date range (e.g. today, last 30 days)."
+    },
+    {
+      "name": "get_pending_online_orders",
+      "module": "online-orders",
+      "requires_confirmation": false,
+      "required_permission": "orders.view",
+      "description": "Retrieve customer online orders filtered by status (e.g. PLACED, CONFIRMED, PREPARING, READY_FOR_PICKUP)."
+    },
+    {
+      "name": "start_or_get_picking_session",
+      "module": "picking",
+      "requires_confirmation": false,
+      "required_permission": "pos.access",
+      "description": "Create or retrieve an invoice-based product picking session sorted by rack/shelf location."
+    },
+    {
+      "name": "update_picking_item",
+      "module": "picking",
+      "requires_confirmation": false,
+      "required_permission": "pos.access",
+      "description": "Update picking status for a session item (COLLECTED, PARTIAL, UNAVAILABLE) without double-deducting stock."
+    },
+    {
+      "name": "update_online_order_status",
+      "module": "online-orders",
+      "requires_confirmation": true,
+      "required_permission": "orders.manage",
+      "description": "Transition an online order to CONFIRMED, PREPARING, READY_FOR_PICKUP, OUT_FOR_DELIVERY, DELIVERED, or CANCELLED."
+    },
+    {
+      "name": "get_customer_credit",
+      "module": "customers",
+      "requires_confirmation": false,
+      "required_permission": "customers.view",
+      "description": "Look up a customer's profile, credit limit, and current credit balance."
+    },
+    {
+      "name": "get_supplier_pipeline_summary",
+      "module": "suppliers",
+      "requires_confirmation": false,
+      "required_permission": "suppliers.view",
+      "description": "Get live supplier count and Purchase Order Kanban counts (TO_ORDER, DELIVERY_IN_PROGRESS, RECEIVED, VERIFIED)."
+    },
+    {
+      "name": "get_expenses_summary",
+      "module": "expenses",
+      "requires_confirmation": false,
+      "required_permission": "reports.financial",
+      "description": "List recent store expenses and category totals (RENT, ELECTRICITY, SALARIES, TRANSPORT, MAINTENANCE, PACKAGING, OTHER)."
+    },
+    {
+      "name": "record_expense",
+      "module": "expenses",
+      "requires_confirmation": true,
+      "required_permission": "expenses.manage",
+      "description": "Record a new store operating expense in Supabase (requires owner confirmation)."
+    },
+    {
+      "name": "update_purchase_order_tracking",
+      "module": "suppliers",
+      "requires_confirmation": true,
+      "required_permission": "purchases.approve",
+      "description": "Move a Purchase Order along the tracking workflow (TO_ORDER, DELIVERY_IN_PROGRESS, RECEIVED, VERIFIED) with owner confirmation."
+    },
+    {
+      "name": "delete_purchase_order",
+      "module": "suppliers",
+      "requires_confirmation": true,
+      "required_permission": "purchases.write",
+      "description": "Delete a Purchase Order from Supplier Management (requires owner confirmation)."
+    },
+    {
+      "name": "record_supplier_payment",
+      "module": "suppliers",
+      "requires_confirmation": true,
+      "required_permission": "suppliers.write",
+      "description": "Record a payment made to a supplier against outstanding balance (requires owner confirmation)."
+    },
+    {
+      "name": "create_product",
+      "module": "inventory",
+      "requires_confirmation": true,
+      "required_permission": "products.write",
+      "description": "Create a new product in the ERP catalog with price, stock, and optional rack location (requires owner confirmation)."
+    },
+    {
+      "name": "update_product_details",
+      "module": "inventory",
+      "requires_confirmation": true,
+      "required_permission": "products.write",
+      "description": "Update an existing product's sellingPrice, mrp, minStockLevel, or rack/position location (requires owner confirmation)."
+    },
+    {
+      "name": "get_expiry_alerts",
+      "module": "inventory",
+      "requires_confirmation": false,
+      "required_permission": "expiry.manage",
+      "description": "List expired and near-expiry product batches within the specified days threshold (default 30 days)."
+    },
+    {
+      "name": "record_customer_credit_payment",
+      "module": "customers",
+      "requires_confirmation": true,
+      "required_permission": "credit.manage",
+      "description": "Record a credit/udhaar repayment from a customer (requires owner confirmation)."
+    },
+    {
+      "name": "adjust_customer_loyalty_points",
+      "module": "customers",
+      "requires_confirmation": true,
+      "required_permission": "loyalty.manage",
+      "description": "Add or redeem loyalty points for a customer (requires owner confirmation)."
+    },
+    {
+      "name": "create_customer",
+      "module": "customers",
+      "requires_confirmation": true,
+      "required_permission": "customers.write",
+      "description": "Register a new customer in the ERP CRM (requires owner confirmation)."
+    },
+    {
+      "name": "get_sales_invoices",
+      "module": "sales",
+      "requires_confirmation": false,
+      "required_permission": "sales.view",
+      "description": "Search or list recent sales invoices / bills by invoice number, customer name, or payment mode."
+    },
+    {
+      "name": "get_notifications",
+      "module": "navigation",
+      "requires_confirmation": false,
+      "required_permission": "dashboard.view",
+      "description": "Fetch unread and recent store notifications (low stock, expiry, online order alerts)."
+    },
+    {
+      "name": "get_store_settings",
+      "module": "settings",
+      "requires_confirmation": false,
+      "required_permission": "settings.manage",
+      "description": "Read current Sree Murugan Stores ERP settings (store name, GSTIN, invoice prefix, loyalty rate, alert thresholds)."
+    }
+  ],
+  "codebase_modules": {
+    "app.js": [
+      "backend/src/app.js"
+    ],
+    "config": [
+      "backend/src/config/db.js",
+      "backend/src/config/env.js",
+      "backend/src/config/permissions.js"
+    ],
+    "controllers": [
+      "backend/src/controllers/analyticsController.js",
+      "backend/src/controllers/authController.js",
+      "backend/src/controllers/categoryController.js",
+      "backend/src/controllers/customerController.js",
+      "backend/src/controllers/employeeController.js",
+      "backend/src/controllers/expiryController.js",
+      "backend/src/controllers/inventoryController.js",
+      "backend/src/controllers/orderController.js",
+      "backend/src/controllers/posController.js",
+      "backend/src/controllers/productController.js",
+      "backend/src/controllers/purchaseController.js",
+      "backend/src/controllers/supplierController.js"
+    ],
+    "middleware": [
+      "backend/src/middleware/auth.js",
+      "backend/src/middleware/errorHandler.js",
+      "backend/src/middleware/validate.js"
+    ],
+    "netlify.js": [
+      "backend/src/netlify.js"
+    ],
+    "prisma": [
+      "backend/src/prisma/schema.prisma",
+      "backend/src/prisma/seed.js"
+    ],
+    "routes": [
+      "backend/src/routes/analyticsRoutes.js",
+      "backend/src/routes/authRoutes.js",
+      "backend/src/routes/categoryRoutes.js",
+      "backend/src/routes/customerRoutes.js",
+      "backend/src/routes/employeeRoutes.js",
+      "backend/src/routes/expenseRoutes.js",
+      "backend/src/routes/expiryRoutes.js",
+      "backend/src/routes/inventoryRoutes.js",
+      "backend/src/routes/notificationRoutes.js",
+      "backend/src/routes/onlineOrderRoutes.js",
+      "backend/src/routes/posRoutes.js",
+      "backend/src/routes/productRoutes.js",
+      "backend/src/routes/purchaseRoutes.js",
+      "backend/src/routes/settingsRoutes.js",
+      "backend/src/routes/storefrontRoutes.js",
+      "backend/src/routes/supplierRoutes.js"
+    ],
+    "server.js": [
+      "backend/src/server.js"
+    ],
+    "services": [
+      "backend/src/services/analyticsService.js",
+      "backend/src/services/auditService.js",
+      "backend/src/services/authService.js",
+      "backend/src/services/categoryService.js",
+      "backend/src/services/customerService.js",
+      "backend/src/services/employeeService.js",
+      "backend/src/services/expiryService.js",
+      "backend/src/services/inventoryService.js",
+      "backend/src/services/notificationService.js",
+      "backend/src/services/orderService.js",
+      "backend/src/services/posService.js",
+      "backend/src/services/productService.js",
+      "backend/src/services/purchaseService.js",
+      "backend/src/services/settingsService.js",
+      "backend/src/services/supplierService.js"
+    ],
+    "supabase": [
+      "backend/src/supabase/authCrypto.js",
+      "backend/src/supabase/pickingService.js",
+      "backend/src/supabase/smsGateway.js",
+      "backend/src/supabase/supabaseApi.js",
+      "backend/src/supabase/supabaseDb.js"
+    ],
+    "utils": [
+      "backend/src/utils/apiResponse.js",
+      "backend/src/utils/AppError.js",
+      "backend/src/utils/formatters.js",
+      "backend/src/utils/pagination.js",
+      "backend/src/utils/pdfGenerator.js"
+    ],
+    "validators": [
+      "backend/src/validators/authValidator.js",
+      "backend/src/validators/catalogValidator.js",
+      "backend/src/validators/customerValidator.js",
+      "backend/src/validators/inventoryValidator.js",
+      "backend/src/validators/orderValidator.js",
+      "backend/src/validators/posValidator.js",
+      "backend/src/validators/purchaseValidator.js"
+    ],
+    "docs": [
+      "docs/API.md",
+      "docs/Bill Agent.md",
+      "docs/DEVELOPMENT_STATUS.md",
+      "docs/IMPLEMENT.md",
+      "docs/Project.md",
+      "docs/PROJECT_OVERVIEW.md",
+      "docs/SINGLE_COMMAND_STARTUP.md",
+      "docs/SMS_SETUP.md",
+      "docs/UI.md"
+    ],
+    "frontend": [
+      "frontend/src/App.jsx",
+      "frontend/src/components/IntroSplashOverlay.jsx",
+      "frontend/src/components/loading-ui/morphing-infinity.jsx",
+      "frontend/src/components/ProtectedRoute.jsx",
+      "frontend/src/components/sms/PickingModal.jsx",
+      "frontend/src/components/sms/SmsAssistant.jsx",
+      "frontend/src/components/ui/Badge.jsx",
+      "frontend/src/components/ui/BarcodeScannerModal.jsx",
+      "frontend/src/components/ui/Button.jsx",
+      "frontend/src/components/ui/ConfirmDialog.jsx",
+      "frontend/src/components/ui/DataTable.jsx",
+      "frontend/src/components/ui/LanguageToggle.jsx",
+      "frontend/src/components/ui/Modal.jsx",
+      "frontend/src/components/ui/PageHeader.jsx",
+      "frontend/src/components/ui/ThermalReceipt.jsx",
+      "frontend/src/components/WebsiteLockedScreen.jsx",
+      "frontend/src/config/constants.js",
+      "frontend/src/contexts/AuthContext.jsx",
+      "frontend/src/contexts/LanguageContext.jsx",
+      "frontend/src/contexts/ThemeContext.jsx",
+      "frontend/src/contexts/ToastContext.jsx",
+      "frontend/src/i18n/catalogTa.js",
+      "frontend/src/i18n/translations.js",
+      "frontend/src/layouts/ErpLayout.jsx",
+      "frontend/src/main.jsx",
+      "frontend/src/pages/LoginPage.jsx",
+      "frontend/src/services/api.js",
+      "frontend/src/services/mockBackend.js",
+      "frontend/src/services/smsApi.js",
+      "frontend/src/services/supabaseAdapter.js",
+      "frontend/src/services/supabaseClient.js",
+      "frontend/src/utils/authLockout.js",
+      "frontend/src/utils/exportUtils.js",
+      "frontend/src/utils/formatters.js",
+      "frontend/src/utils/productImages.js",
+      "frontend/src/utils/voiceAssistant.js"
+    ],
+    "admin": [
+      "frontend/src/modules/admin/EmployeesPage.jsx",
+      "frontend/src/modules/admin/SettingsPage.jsx"
+    ],
+    "billing": [
+      "frontend/src/modules/billing/BillingPage.jsx",
+      "frontend/src/modules/billing/OnlineOrdersPage.jsx",
+      "frontend/src/modules/billing/PosPage.jsx",
+      "frontend/src/modules/billing/QuotationsPage.jsx",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx",
+      "frontend/src/modules/billing/SalesPage.jsx"
+    ],
+    "customers": [
+      "frontend/src/modules/customers/CreditPage.jsx",
+      "frontend/src/modules/customers/CustomersPage.jsx",
+      "frontend/src/modules/customers/LoyaltyPage.jsx"
+    ],
+    "dashboard": [
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx",
+      "frontend/src/modules/dashboard/DashboardPage.jsx"
+    ],
+    "expenses": [
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx",
+      "frontend/src/modules/expenses/ExpenseFormModal.jsx",
+      "frontend/src/modules/expenses/expenseService.js",
+      "frontend/src/modules/expenses/ExpensesPage.jsx",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx"
+    ],
+    "inventory": [
+      "frontend/src/modules/inventory/CategoriesPage.jsx",
+      "frontend/src/modules/inventory/ExpiryPage.jsx",
+      "frontend/src/modules/inventory/InventoryPage.jsx",
+      "frontend/src/modules/inventory/ProductDetailPage.jsx",
+      "frontend/src/modules/inventory/ProductsPage.jsx",
+      "frontend/src/modules/inventory/StockInventoryPage.jsx"
+    ],
+    "racks": [
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx",
+      "frontend/src/modules/inventory/rackMap/rackMapUtils.js"
+    ],
+    "notifications": [
+      "frontend/src/modules/notifications/NotificationsPage.jsx"
+    ],
+    "storefront": [
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx",
+      "frontend/src/modules/storefront/components/BuyNowTruckButton.jsx",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx",
+      "frontend/src/modules/storefront/components/CategoryRail.jsx",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx",
+      "frontend/src/modules/storefront/components/ProductCard.jsx",
+      "frontend/src/modules/storefront/components/ProductQuickViewModal.jsx",
+      "frontend/src/modules/storefront/components/QuantityStepper.jsx",
+      "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx",
+      "frontend/src/modules/storefront/components/StorefrontFooter.jsx",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx",
+      "frontend/src/modules/storefront/StorefrontPage.jsx",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx",
+      "frontend/src/modules/storefront/StorefrontShell.jsx",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx"
+    ],
+    "suppliers": [
+      "frontend/src/modules/suppliers/PurchasesPage.jsx",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx"
+    ]
+  },
+  "discovered_routes": [
+    "GET /dashboard",
+    "GET /reports",
+    "POST /login",
+    "GET /me",
+    "POST /change-password",
+    "POST /logout",
+    "GET /",
+    "POST /",
+    "PUT /:id",
+    "DELETE /:id",
+    "GET /brands/all",
+    "POST /brands",
+    "GET /units/all",
+    "GET /credit/dashboard",
+    "POST /credit/payments",
+    "GET /loyalty/overview",
+    "POST /loyalty/adjust",
+    "GET /:id",
+    "GET /roles/all",
+    "PUT /roles/:roleId/permissions",
+    "GET /audit-logs",
+    "GET /batches",
+    "POST /batches/:id/dispose",
+    "GET /overview",
+    "GET /transactions",
+    "GET /discrepancies",
+    "POST /adjust",
+    "POST /transfer",
+    "POST /reconcile",
+    "PATCH /:id/read",
+    "PATCH /:id/complete",
+    "PATCH /:id/subtasks/:subtaskId",
+    "POST /:id/subtasks",
+    "DELETE /:id/subtasks/:subtaskId",
+    "POST /mark-all-read",
+    "POST /scan",
+    "PATCH /:id/status",
+    "POST /checkout",
+    "GET /sales",
+    "GET /sales/:id",
+    "GET /sales/:id/pdf",
+    "POST /sales/:id/cancel",
+    "POST /sales/:id/returns",
+    "GET /generate-sku",
+    "GET /export/csv",
+    "POST /import/csv",
+    "POST /bulk-price",
+    "GET /lookup/:code",
+    "GET /:id/pdf",
+    "PATCH /:id/tracking",
+    "POST /:id/approve",
+    "POST /:id/receive",
+    "POST /:id/cancel",
+    "POST /returns",
+    "PUT /",
+    "GET /search",
+    "GET /backup",
+    "POST /restore",
+    "POST /reset-demo",
+    "GET /catalog",
+    "POST /register",
+    "POST /addresses",
+    "POST /orders",
+    "GET /orders",
+    "POST /:id/products",
+    "DELETE /:id/products/:productId",
+    "POST /payments",
+    "GET /health",
+    "/login",
+    "/terminal",
+    "/",
+    "product/:id",
+    "/shop",
+    "dashboard",
+    "billing",
+    "retail-sales",
+    "quotations",
+    "pos",
+    "products",
+    "products/:id",
+    "inventory",
+    "racks",
+    "categories",
+    "expiry",
+    "suppliers",
+    "purchases",
+    "customers",
+    "loyalty",
+    "credit",
+    "online-orders",
+    "sales",
+    "analytics",
+    "employees",
+    "expenses",
+    "settings",
+    "notifications",
+    "*"
+  ],
+  "discovered_supabase_tables": [
+    "activity_logs",
+    "customers",
+    "online_orders",
+    "product_batches",
+    "products",
+    "roles",
+    "sales",
+    "store_settings",
+    "users"
+  ]
+}

@@ -22,7 +22,8 @@ export function ProductCard({
   const price = Number(product.sellingPrice || 0);
   const savings = Math.max(0, mrp - price);
   const discountPct = mrp > 0 ? Math.round((savings / mrp) * 100) : 0;
-  const isLowStock = product.inStock && Number(product.availableStock) > 0 && Number(product.availableStock) <= 8;
+  const minStockLevel = Number(product.minStockLevel || 0);
+  const isLowStock = product.inStock && Number(product.availableStock) > 0 && (minStockLevel > 0 ? Number(product.availableStock) <= minStockLevel : Number(product.availableStock) <= 8);
   const wished = Array.isArray(wishlistIds)
     ? wishlistIds.includes(product.id)
     : Boolean(wishlistIds?.has?.(product.id));

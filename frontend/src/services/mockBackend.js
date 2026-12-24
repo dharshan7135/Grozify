@@ -3084,8 +3084,11 @@ function dispatchRequest(config) {
     if (!po) throw new HttpError(404, 'Purchase order not found.');
     if (po.status === 'CANCELLED') throw new HttpError(400, 'Cancelled order cannot be moved.');
     const nextTracking = body.trackingStatus;
-    if (!['TO_ORDER', 'DELIVERY_IN_PROGRESS', 'RECEIVED', 'VERIFIED'].includes(nextTracking)) {
+    if (!['TO_ORDER', 'DELIVERY_IN_PROGRESS', 'RECEIVED', 'VERIFIED', 'VERIFIED_CLEARED'].includes(nextTracking)) {
       throw new HttpError(400, 'Invalid tracking status.');
+    }
+    if (nextTracking === 'VERIFIED_CLEARED' && po.trackingStatus !== 'VERIFIED') {
+      throw new HttpError(400, 'Only Verified purchase orders can be cleared from the Kanban board.');
     }
 
     if (body.receiveToStock && ['RECEIVED', 'VERIFIED'].includes(nextTracking)) {
@@ -3195,6 +3198,48 @@ function dispatchRequest(config) {
     addAudit(db, user.id, 'CANCEL', 'PURCHASES', `Cancelled PO ${po.poNumber}`);
     saveDb(db);
     return { success: true, data: buildPoResponse(db, po) };
+  }
+
+  if (method === 'POST' && path === '/purchases/clear-verified') {
+    const { user } = requireStaff(db, config, 'purchases.write');
+    let clearedCount = 0;
+    (db.purchaseOrders || []).forEach((po) => {
+      if (po.status !== 'CANCELLED' && po.status !== 'DELETED' && po.trackingStatus === 'VERIFIED') {
+        po.trackingStatus = 'VERIFIED_CLEARED';
+        clearedCount += 1;
+      }
+    });
+    if (clearedCount > 0) {
+      addAudit(db, user.id, 'UPDATE', 'PURCHASES', `Cleared ${clearedCount} verified PO(s) from Kanban board`);
+      saveDb(db);
+    }
+    return { success: true, data: { clearedCount } };
+  }
+
+  const poDeleteMatch = path.match(/^\/purchases\/(\d+)$/);
+  if (method === 'DELETE' && poDeleteMatch) {
+    const { user } = requireStaff(db, config, 'purchases.write');
+    const poId = Number(poDeleteMatch[1]);
+    const idx = db.purchaseOrders.findIndex((x) => x.id === poId);
+    if (idx === -1) throw new HttpError(404, 'Purchase order not found.');
+    const po = db.purchaseOrders[idx];
+
+    if (po.status === 'DELETED') {
+      db.purchaseOrders.splice(idx, 1);
+      addAudit(db, user.id, 'DELETE', 'PURCHASES', `Permanently deleted PO ${po.poNumber}`);
+      saveDb(db);
+      return { success: true, data: { permanent: true }, message: `Purchase order ${po.poNumber} permanently deleted.` };
+    }
+
+    const hasGrn = (db.goodsReceipts || []).some((gr) => Number(gr.purchaseOrderId) === poId);
+    const hasReceivedQty = (po.items || []).some((it) => Number(it.receivedQty || 0) > 0);
+    if (hasGrn || hasReceivedQty || po.status === 'RECEIVED' || po.status === 'PARTIAL' || po.trackingStatus === 'VERIFIED' || po.trackingStatus === 'VERIFIED_CLEARED') {
+      throw new HttpError(400, `Cannot delete ${po.poNumber}: stock has already been added to inventory.`);
+    }
+    po.status = 'DELETED';
+    addAudit(db, user.id, 'DELETE', 'PURCHASES', `Moved PO ${po.poNumber} to Deleted (Order History)`);
+    saveDb(db);
+    return { success: true, data: { permanent: false }, message: `Purchase order ${po.poNumber} removed from Kanban board and moved to Order History.` };
   }
 
   const poReceiveMatch = path.match(/^\/purchases\/(\d+)\/receive$/);

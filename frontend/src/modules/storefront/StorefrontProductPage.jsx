@@ -331,6 +331,7 @@ export function StorefrontProductPage() {
                   setActiveSlide((prev) => (delta < 0 ? (prev + 1) % 3 : (prev + 2) % 3));
                 }
               }}
+              onClick={() => setLightboxOpen(true)}
             >
               {/* Share Button Top Right + Starburst Discount Seal */}
               <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-2">

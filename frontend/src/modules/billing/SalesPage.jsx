@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { formatINR, formatDateTimeIN } from '../../utils/formatters';
 import { downloadSaleInvoicePdf } from '../../utils/exportUtils';
+import { PickingModal } from '../../components/sms/PickingModal';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -32,6 +33,7 @@ export function SalesPage({ embedded = false }) {
   });
 
   const [detail, setDetail] = useState(null);
+  const [pickingInvoice, setPickingInvoice] = useState(null);
   const [returnTarget, setReturnTarget] = useState(null);
   const [returnForm, setReturnForm] = useState({ refundMethod: 'CASH', reason: '', items: [] });
   const [cancelTarget, setCancelTarget] = useState(null);
@@ -302,6 +304,7 @@ export function SalesPage({ embedded = false }) {
               <div className="space-x-2">
                 <Button variant="secondary" size="sm" onClick={() => window.print()}><Printer className="h-3.5 w-3.5" /> Print</Button>
                 <Button size="sm" onClick={() => downloadPdf(detail)}><FileDown className="h-3.5 w-3.5" /> PDF</Button>
+                <Button variant="secondary" size="sm" onClick={() => setPickingInvoice(detail.invoiceNumber)}>Pick Items</Button>
               </div>
               <div className="text-right font-mono-num text-sm font-bold">Total: {formatINR(detail.totalAmount)}</div>
             </div>
@@ -310,6 +313,11 @@ export function SalesPage({ embedded = false }) {
       </Modal>
 
       {/* Return Modal */}
+      <PickingModal
+        open={Boolean(pickingInvoice)}
+        onClose={() => setPickingInvoice(null)}
+        initialParams={pickingInvoice ? { invoiceNumber: pickingInvoice } : null}
+      />
       <Modal open={Boolean(returnTarget)} onClose={() => setReturnTarget(null)} title={`Return Items — ${returnTarget?.invoiceNumber || ''}`} size="md">
         <form onSubmit={handleReturnSubmit} className="space-y-3 text-sm">
           <div className="space-y-2">

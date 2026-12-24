@@ -48,7 +48,7 @@ const createPurchaseOrderSchema = z.object({
 });
 
 const updateTrackingStatusSchema = z.object({
-  trackingStatus: z.enum(['TO_ORDER', 'DELIVERY_IN_PROGRESS', 'RECEIVED', 'VERIFIED']),
+  trackingStatus: z.enum(['TO_ORDER', 'DELIVERY_IN_PROGRESS', 'RECEIVED', 'VERIFIED', 'CLEARED']),
   receiveToStock: z.boolean().optional().default(false),
   notes: z.string().max(500).optional().nullable(),
 });

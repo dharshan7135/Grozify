@@ -103,7 +103,7 @@ async function refreshSnapshot(token, config, force = false) {
     throw buildAxiosError(401, 'Authentication required. Please sign in.', config);
   }
   const now = Date.now();
-  if (!force && getDbCache() && now - lastSnapshotAt < 2500) {
+  if (!force && getDbCache() && now - lastSnapshotAt < 8000) {
     return getDbCache();
   }
   if (!inflightSnapshot) {
@@ -230,8 +230,8 @@ export async function supabaseApiAdapter(config) {
 
   // Serialized ERP Snapshot -> Business Logic -> Relational Postgres Sync
   return enqueue(async () => {
-    const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
-    await refreshSnapshot(token, config, isMutating);
+    const hasFreshCache = Boolean(getDbCache()) && Date.now() - lastSnapshotAt < 8000;
+    await refreshSnapshot(token, config, !hasFreshCache);
 
     pendingSave = null;
     let result;
@@ -250,13 +250,24 @@ export async function supabaseApiAdapter(config) {
     if (pendingSave) {
       const savePayload = pendingSave;
       pendingSave = null;
+      const isLightweightPoSync =
+        !savePayload.forceReplaceAll &&
+        ((method === 'PATCH' && /^\/purchases\/\d+\/tracking$/.test(path) && !body?.receiveToStock) ||
+          (method === 'POST' && path === '/purchases/clear-verified') ||
+          (method === 'DELETE' && /^\/purchases\/\d+$/.test(path)));
+      const syncData = isLightweightPoSync
+        ? {
+            purchaseOrders: savePayload.db.purchaseOrders,
+            auditLogs: savePayload.db.auditLogs,
+          }
+        : savePayload.db;
       let syncRes;
       try {
         syncRes = await callEdge(
           'POST',
           '/sync',
           {
-            data: savePayload.db,
+            data: syncData,
             forceReplaceAll: savePayload.forceReplaceAll,
           },
           token,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Package, Boxes, ClockAlert, Tags } from 'lucide-react';
+import { Package, Boxes, ClockAlert, Tags, MapPin } from 'lucide-react';
+import { RackMapPage } from './rackMap/RackMapPage';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { ProductsPage } from './ProductsPage';
@@ -20,7 +21,7 @@ export function StockInventoryPage({ defaultTab = 'products' }) {
   const [activeTab, setActiveTab] = useState(initialTab);
 
   useEffect(() => {
-    if (requestedTab && ['products', 'stock', 'expiry', 'categories'].includes(requestedTab)) {
+    if (requestedTab && ['products', 'racks', 'stock', 'expiry', 'categories'].includes(requestedTab)) {
       setActiveTab(requestedTab);
     } else if (lowStockParam) {
       setActiveTab('stock');
@@ -32,6 +33,11 @@ export function StockInventoryPage({ defaultTab = 'products' }) {
       id: 'products',
       label: lang === 'ta' ? 'பொருட்கள் & இருப்பு' : 'Products & Stock',
       icon: Package,
+    },
+    {
+      id: 'racks',
+      label: lang === 'ta' ? '2D/3D ரேக் வரைபடம்' : 'Rack Map (2D/3D)',
+      icon: MapPin,
     },
     {
       id: 'stock',
@@ -96,6 +102,7 @@ export function StockInventoryPage({ defaultTab = 'products' }) {
       </div>
 
       {activeTab === 'products' && <ProductsPage embedded />}
+      {activeTab === 'racks' && <RackMapPage embedded />}
       {activeTab === 'stock' && <InventoryPage embedded />}
       {activeTab === 'expiry' && <ExpiryPage embedded />}
       {activeTab === 'categories' && <CategoriesPage embedded />}

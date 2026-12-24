@@ -3,7 +3,10 @@ import request from 'supertest';
 import app from '../src/app';
 import prisma from '../src/config/db';
 
-const describeWithDb = process.env.SKIP_DB_TESTS === 'true' ? describe.skip : describe;
+const describeWithDb =
+  process.env.SKIP_DB_TESTS === 'true' || !process.env.DATABASE_URL
+    ? describe.skip
+    : describe;
 
 describeWithDb('SmartMart End-to-End Cross-Module Integration', () => {
   let ownerToken;

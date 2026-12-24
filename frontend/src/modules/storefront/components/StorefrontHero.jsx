@@ -49,6 +49,7 @@ export function StorefrontHero({
   const { t, lang, productName, categoryName } = useLanguage();
   const [slideIdx, setSlideIdx] = useState(0);
   const dealsRailRef = useRef(null);
+  const heroVideoRef = useRef(null);
 
   const slides = [
     {
@@ -56,8 +57,6 @@ export function StorefrontHero({
       tag: lang === 'ta' ? 'புதியது · தரம் · விரைவு டெலிவரி' : 'Fresh · Quality · Fast Delivery',
       title: lang === 'ta' ? 'உங்கள் தினசரி மளிகை பொருட்கள், இப்போது ஆன்லைனில்!' : 'Your Daily Groceries, Now Online!',
       sub: t('shop.heroSub', { amount: formatINR(freeThreshold) }),
-      gradient: 'linear-gradient(125deg, #15291D 0%, #244632 55%, #0B1710 100%)',
-      accent: '#D4E664',
     },
     {
       badge: lang === 'ta' ? 'சிறப்பு மளிகை சலுகைகள்' : 'Super Saver Grocery Deals',
@@ -70,8 +69,6 @@ export function StorefrontHero({
         lang === 'ta'
           ? `${formatINR(freeThreshold)} மேல் இலவச டெலிவரி அல்லது உடனடி கடை பிக்கப்.`
           : `Fresh FEFO-checked stock delivered free above ${formatINR(freeThreshold)} or pick up at counter.`,
-      gradient: 'linear-gradient(125deg, #15291D 0%, #2A523B 50%, #15291D 100%)',
-      accent: '#D4E664',
     },
     {
       badge: lang === 'ta' ? 'வேகமான பிக்கப் & டெலிவரி' : 'Express Store Pickup & Delivery',
@@ -84,8 +81,6 @@ export function StorefrontHero({
         lang === 'ta'
           ? 'ஸ்ரீ முருகன் ஸ்டோர்ஸ் தாராபுரம் — தரமான மளிகை பொருட்கள்.'
           : `${store.address || '116/106, Udumalai Road, Dharapuram'} · COD, UPI & Counter Pickup.`,
-      gradient: 'linear-gradient(125deg, #0D1B12 0%, #15291D 60%, #2A523B 100%)',
-      accent: '#D4E664',
     },
   ];
 
@@ -95,6 +90,49 @@ export function StorefrontHero({
     }, 5000);
     return () => clearInterval(id);
   }, [slides.length]);
+
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return undefined;
+
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let inView = true;
+
+    const syncPlayback = () => {
+      if (motionQuery?.matches || document.hidden || !inView) {
+        video.pause();
+        return;
+      }
+      video.muted = true;
+      const playPromise = video.play();
+      if (playPromise?.catch) playPromise.catch(() => {});
+    };
+
+    syncPlayback();
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inView = entry.isIntersecting;
+              syncPlayback();
+            },
+            { threshold: 0.05 }
+          )
+        : null;
+    observer?.observe(video);
+
+    motionQuery?.addEventListener?.('change', syncPlayback);
+    document.addEventListener('visibilitychange', syncPlayback);
+    video.addEventListener('canplay', syncPlayback);
+
+    return () => {
+      observer?.disconnect();
+      motionQuery?.removeEventListener?.('change', syncPlayback);
+      document.removeEventListener('visibilitychange', syncPlayback);
+      video.removeEventListener('canplay', syncPlayback);
+    };
+  }, []);
 
   const scrollDeals = (dir) => {
     if (!dealsRailRef.current) return;
@@ -112,156 +150,188 @@ export function StorefrontHero({
     <section className="space-y-4">
       {/* Auto-Sliding Hero Banner */}
       <div
-        className="erp-card-dark relative overflow-hidden p-5 sm:p-6 lg:p-8 pb-6 sm:pb-7 transition-all duration-500"
-        style={{ background: activeSlide.gradient }}
+        className="erp-card-dark relative isolate overflow-hidden p-5 sm:p-6 lg:p-8 pb-6 sm:pb-7"
+        style={{ backgroundColor: '#0B1710' }}
       >
+        {/* Full-bleed background video with a scrim to keep hero copy readable */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ zIndex: 0 }} aria-hidden="true">
+          <video
+            ref={heroVideoRef}
+            src="/intro.mp4"
+            poster="/intro-poster.jpg"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            tabIndex={-1}
+            disablePictureInPicture
+            className="h-full w-full object-cover object-center opacity-70"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(98deg, rgba(8,20,13,0.94) 0%, rgba(9,23,15,0.84) 36%, rgba(9,23,15,0.58) 68%, rgba(9,23,15,0.48) 100%)',
+            }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(8,20,13,0.22) 0%, rgba(8,20,13,0.08) 48%, rgba(8,20,13,0.4) 100%)',
+            }}
+          />
+        </div>
         <div
           className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full opacity-20 blur-3xl transition-all duration-700"
-          style={{ backgroundColor: activeSlide.accent }}
+          style={{ backgroundColor: activeSlide.accent, zIndex: 1 }}
         />
+        <div className="relative" style={{ zIndex: 2 }}>
 
-        {/* Prev / Next Carousel Controls */}
-        <button
-          type="button"
-          onClick={() => setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length)}
-          aria-label="Previous banner"
-          className="hidden sm:flex absolute left-2.5 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full items-center justify-center bg-black/35 hover:bg-black/60 text-white border border-white/15 cursor-pointer transition-all"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setSlideIdx((prev) => (prev + 1) % slides.length)}
-          aria-label="Next banner"
-          className="hidden sm:flex absolute right-2.5 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full items-center justify-center bg-black/35 hover:bg-black/60 text-white border border-white/15 cursor-pointer transition-all"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
+          {/* Prev / Next Carousel Controls */}
+          <button
+            type="button"
+            onClick={() => setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length)}
+            aria-label="Previous banner"
+            className="hidden sm:flex absolute left-2.5 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full items-center justify-center bg-black/35 hover:bg-black/60 text-white border border-white/15 cursor-pointer transition-all"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSlideIdx((prev) => (prev + 1) % slides.length)}
+            aria-label="Next banner"
+            className="hidden sm:flex absolute right-2.5 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full items-center justify-center bg-black/35 hover:bg-black/60 text-white border border-white/15 cursor-pointer transition-all"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
 
-        <div className="relative sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-          <div key={slideIdx} className="lg:col-span-7 space-y-3.5 sf-card-reveal">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
-                style={{ backgroundColor: '#D4E664', color: '#15291D' }}
-              >
-                <Sparkles className="h-3 w-3" /> {activeSlide.badge}
-              </span>
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium border"
-                style={{
-                  backgroundColor: 'rgba(255,255,255,0.08)',
-                  borderColor: 'rgba(255,255,255,0.18)',
-                  color: '#F1ECE3',
-                }}
-              >
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                {activeSlide.tag}
-              </span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl lg:text-[2.15rem] font-bold text-white leading-[1.15]">
-              {activeSlide.title}
-            </h1>
-
-            <p className="text-sm sm:text-[15px] leading-relaxed max-w-2xl text-slate-200">
-              {activeSlide.sub}
-            </p>
-
-            <div className="pt-1 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={onScrollToCatalog}
-                className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-all duration-150 cursor-pointer hover:brightness-95 active:scale-[0.98]"
-                style={{ backgroundColor: '#D4E664', color: '#15291D' }}
-              >
-                {t('shop.browseAll')}
-                <ArrowDownRight className="h-4 w-4" />
-              </button>
-              {topDeals.length > 0 && (
-                <button
-                  type="button"
-                  onClick={onBrowseDeals}
-                  className="inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors hover:bg-white/10"
+          <div className="relative sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            <div key={slideIdx} className="lg:col-span-7 space-y-3.5 sf-card-reveal">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+                  style={{ backgroundColor: '#D4E664', color: '#15291D' }}
+                >
+                  <Sparkles className="h-3 w-3" /> {activeSlide.badge}
+                </span>
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium border"
                   style={{
-                    borderColor: 'rgba(255,255,255,0.22)',
                     backgroundColor: 'rgba(255,255,255,0.08)',
+                    borderColor: 'rgba(255,255,255,0.18)',
                     color: '#F1ECE3',
                   }}
                 >
-                  <Zap className="h-4 w-4 text-[#D4E664]" />
-                  {t('shop.dealsOnly')} ({topDeals.length}+)
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  {activeSlide.tag}
+                </span>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl lg:text-[2.15rem] font-bold text-white leading-[1.15]">
+                {activeSlide.title}
+              </h1>
+
+              <p className="text-sm sm:text-[15px] leading-relaxed max-w-2xl text-slate-200">
+                {activeSlide.sub}
+              </p>
+
+              <div className="pt-1 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={onScrollToCatalog}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-all duration-150 cursor-pointer hover:brightness-95 active:scale-[0.98]"
+                  style={{ backgroundColor: '#D4E664', color: '#15291D' }}
+                >
+                  {t('shop.browseAll')}
+                  <ArrowDownRight className="h-4 w-4" />
                 </button>
-              )}
-              <a
-                href={`https://wa.me/91${storePhoneClean}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline px-2 py-1 text-[#F1ECE3]"
-              >
-                <PhoneCall className="h-3.5 w-3.5" /> {t('shop.whatsappDesk')}
-              </a>
+                {topDeals.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={onBrowseDeals}
+                    className="inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors hover:bg-white/10"
+                    style={{
+                      borderColor: 'rgba(255,255,255,0.22)',
+                      backgroundColor: 'rgba(255,255,255,0.08)',
+                      color: '#F1ECE3',
+                    }}
+                  >
+                    <Zap className="h-4 w-4 text-[#D4E664]" />
+                    {t('shop.dealsOnly')} ({topDeals.length}+)
+                  </button>
+                )}
+                <a
+                  href={`https://wa.me/91${storePhoneClean}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline px-2 py-1 text-[#F1ECE3]"
+                >
+                  <PhoneCall className="h-3.5 w-3.5" /> {t('shop.whatsappDesk')}
+                </a>
+              </div>
+            </div>
+
+            {/* Right Store Highlights Bento Grid */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+              <div className="rounded-xl p-4 border border-white/15 bg-white/5 backdrop-blur-sm">
+                <div className="flex items-center justify-between mb-2">
+                  <Truck className="h-4 w-4 text-[#D4E664]" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                    {t('shop.deliveryLabel')}
+                  </span>
+                </div>
+                <div className="font-mono-num text-lg font-bold text-white">{formatINR(freeThreshold)}+</div>
+                <div className="text-[11px] mt-0.5 text-slate-300">{t('shop.freeHomeDelivery')}</div>
+              </div>
+
+              <div className="rounded-xl p-4 border border-white/15 bg-white/5 backdrop-blur-sm">
+                <div className="flex items-center justify-between mb-2">
+                  <Store className="h-4 w-4 text-[#D4E664]" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                    {t('shop.pickupLabel')}
+                  </span>
+                </div>
+                <div className="text-lg font-bold text-white">{t('shop.counterReady')}</div>
+                <div className="text-[11px] mt-0.5 text-slate-300">{t('shop.zeroPackingFee')}</div>
+              </div>
+
+              <div className="rounded-xl p-4 border border-white/15 bg-white/5 backdrop-blur-sm">
+                <div className="font-mono-num text-2xl font-bold text-white">{inStockCount}</div>
+                <div className="text-[11px] mt-0.5 text-slate-300">
+                  {t('shop.itemsInStock', { total: totalProducts })}
+                </div>
+              </div>
+
+              <div className="rounded-xl p-4 border border-white/15 bg-white/5 backdrop-blur-sm">
+                <div className="font-mono-num text-2xl font-bold text-white">{categoriesCount}</div>
+                <div className="text-[11px] mt-0.5 text-slate-300">{t('shop.groceryAisles')}</div>
+                <div className="text-[11px] mt-1 font-medium text-[#D4E664]">
+                  {store.city || 'Dharapuram'} · COD / Counter
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Right Store Highlights Bento Grid */}
-          <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-            <div className="rounded-xl p-4 border border-white/15 bg-white/5 backdrop-blur-sm">
-              <div className="flex items-center justify-between mb-2">
-                <Truck className="h-4 w-4 text-[#D4E664]" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
-                  {t('shop.deliveryLabel')}
-                </span>
-              </div>
-              <div className="font-mono-num text-lg font-bold text-white">{formatINR(freeThreshold)}+</div>
-              <div className="text-[11px] mt-0.5 text-slate-300">{t('shop.freeHomeDelivery')}</div>
-            </div>
-
-            <div className="rounded-xl p-4 border border-white/15 bg-white/5 backdrop-blur-sm">
-              <div className="flex items-center justify-between mb-2">
-                <Store className="h-4 w-4 text-[#D4E664]" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
-                  {t('shop.pickupLabel')}
-                </span>
-              </div>
-              <div className="text-lg font-bold text-white">{t('shop.counterReady')}</div>
-              <div className="text-[11px] mt-0.5 text-slate-300">{t('shop.zeroPackingFee')}</div>
-            </div>
-
-            <div className="rounded-xl p-4 border border-white/15 bg-white/5 backdrop-blur-sm">
-              <div className="font-mono-num text-2xl font-bold text-white">{inStockCount}</div>
-              <div className="text-[11px] mt-0.5 text-slate-300">
-                {t('shop.itemsInStock', { total: totalProducts })}
-              </div>
-            </div>
-
-            <div className="rounded-xl p-4 border border-white/15 bg-white/5 backdrop-blur-sm">
-              <div className="font-mono-num text-2xl font-bold text-white">{categoriesCount}</div>
-              <div className="text-[11px] mt-0.5 text-slate-300">{t('shop.groceryAisles')}</div>
-              <div className="text-[11px] mt-1 font-medium text-[#D4E664]">
-                {store.city || 'Dharapuram'} · COD / Counter
-              </div>
-            </div>
+          {/* Slide Progress Dots */}
+          <div className="relative flex justify-center gap-1.5 mt-4 z-10">
+            {slides.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setSlideIdx(idx)}
+                aria-label={`Slide ${idx + 1}`}
+                className="h-1.5 rounded-full transition-all duration-300 cursor-pointer"
+                style={{
+                  width: idx === slideIdx ? '24px' : '8px',
+                  backgroundColor: idx === slideIdx ? '#D4E664' : 'rgba(255,255,255,0.35)',
+                }}
+              />
+            ))}
           </div>
-        </div>
 
-        {/* Slide Progress Dots */}
-        <div className="relative flex justify-center gap-1.5 mt-4 z-10">
-          {slides.map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setSlideIdx(idx)}
-              aria-label={`Slide ${idx + 1}`}
-              className="h-1.5 rounded-full transition-all duration-300 cursor-pointer"
-              style={{
-                width: idx === slideIdx ? '24px' : '8px',
-                backgroundColor: idx === slideIdx ? '#D4E664' : 'rgba(255,255,255,0.35)',
-              }}
-            />
-          ))}
         </div>
-
       </div>
 
       {/* 4-Column Bento Grid */}

@@ -1,0 +1,1828 @@
+const crypto = require('crypto');
+const { createOrGetPickingSession } = require('./pickingService');
+
+const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000';
+
+// In-memory store for short-lived confirmation proposals (TTL 15 min)
+const pendingProposals = new Map();
+const confirmedKeys = new Set();
+
+const TOOL_PERMISSIONS = {
+  navigate_erp: null,
+  search_products: 'products.view',
+  get_low_stock_products: 'inventory.view',
+  get_sales_and_profit_analytics: 'reports.view',
+  get_pending_online_orders: 'orders.view',
+  prepare_bill: 'pos.access',
+  finalize_bill: 'pos.access',
+  prepare_purchase_orders: 'purchases.write',
+  create_purchase_orders: 'purchases.write',
+  adjust_inventory_stock: 'inventory.adjust',
+  update_online_order_status: 'orders.manage',
+  get_customer_credit: 'customers.view',
+  get_supplier_pipeline_summary: 'suppliers.view',
+  start_or_get_picking_session: 'pos.access',
+  update_picking_item: 'pos.access',
+  get_expenses_summary: 'reports.financial',
+  record_expense: 'expenses.manage',
+  update_purchase_order_tracking: 'purchases.approve',
+  delete_purchase_order: 'purchases.write',
+  record_supplier_payment: 'suppliers.write',
+  create_product: 'products.write',
+  update_product_details: 'products.write',
+  get_expiry_alerts: 'expiry.manage',
+  record_customer_credit_payment: 'credit.manage',
+  adjust_customer_loyalty_points: 'loyalty.manage',
+  create_customer: 'customers.write',
+  get_sales_invoices: 'sales.view',
+  get_notifications: 'dashboard.view',
+  get_store_settings: 'settings.manage',
+};
+
+const TANGLISH_PRODUCT_ALIASES = {
+  uppu: 'salt',
+  sarkarai: 'sugar',
+  cheeni: 'sugar',
+  arisi: 'rice',
+  paruppu: 'dal',
+  ennai: 'oil',
+  paal: 'milk',
+  maavu: 'flour',
+  thool: 'powder',
+  soppu: 'soap',
+  paste: 'toothpaste',
+  kaapi: 'coffee',
+  theneer: 'tea',
+};
+
+const roundMoney = (val) => Math.round((Number(val || 0) + Number.EPSILON) * 100) / 100;
+
+function hasPerm(profile, perm) {
+  if (!perm) return true;
+  if (profile.role === 'SUPER_ADMIN') return true;
+  return Array.isArray(profile.permissions) && profile.permissions.includes(perm);
+}
+
+function nextNumericId(arr) {
+  return (arr || []).reduce((m, item) => Math.max(m, Number(item.id) || 0), 0) + 1;
+}
+
+function cleanupExpiredProposals() {
+  const now = Date.now();
+  for (const [key, val] of pendingProposals.entries()) {
+    if (now - val.createdAt > 15 * 60 * 1000) {
+      pendingProposals.delete(key);
+    }
+  }
+}
+
+async function callAiService(path, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs || 15000);
+  try {
+    const resp = await fetch(`${AI_SERVICE_URL}${path}`, {
+      method: options.method || 'GET',
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: controller.signal,
+    });
+    if (!resp.ok) {
+      throw new Error(`AI service HTTP ${resp.status}`);
+    }
+    return await resp.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function findProducts(db, query, lowStockOnly = false, limit = 10) {
+  const rawQ = String(query || '').trim().toLowerCase();
+  const expandedTokens = rawQ
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => TANGLISH_PRODUCT_ALIASES[w] || w);
+  const q = expandedTokens.join(' ');
+  const products = (db.products || []).filter((p) => p.isActive !== false);
+  const scored = [];
+  for (const p of products) {
+    const stock = Number(p.availableStock ?? 0);
+    const min = Number(p.minStockLevel ?? 0);
+    if (lowStockOnly && stock > min) continue;
+
+    const name = String(p.name || '').toLowerCase();
+    const nameTa = String(p.nameTa || '').toLowerCase();
+    const sku = String(p.sku || '').toLowerCase();
+    const barcode = String(p.barcode || '').toLowerCase();
+
+    let score = 0;
+    if (!q) score = 1;
+    else if (sku === q || barcode === q) score = 100;
+    else if (name === q || nameTa === q) score = 90;
+    else if (name.includes(q) || nameTa.includes(q)) score = 60;
+    else {
+      const words = q.split(/\s+/).filter(Boolean);
+      const matched = words.filter((w) => name.includes(w) || nameTa.includes(w) || sku.includes(w));
+      if (matched.length > 0) score = matched.length * 15;
+    }
+
+    if (score > 0) {
+      scored.push({
+        score,
+        product: {
+          id: p.id,
+          name: p.name,
+          nameTa: p.nameTa || '',
+          sku: p.sku,
+          barcode: p.barcode || '',
+          sellingPrice: Number(p.sellingPrice || 0),
+          mrp: Number(p.mrp || 0),
+          taxRate: Number(p.taxRate || 0),
+          availableStock: stock,
+          minStockLevel: min,
+          rack: p.rack || '',
+          rackNo: p.rackNo || '',
+          position: p.position || '',
+        },
+      });
+    }
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit).map((s) => s.product);
+}
+
+function getLowStockWithSuppliers(db, includeOutOfStock = true) {
+  const suppliersById = new Map((db.suppliers || []).map((s) => [Number(s.id), s]));
+  const spLinks = db.supplierProducts || [];
+  const items = [];
+
+  for (const p of db.products || []) {
+    if (p.isActive === false) continue;
+    const stock = Number(p.availableStock ?? 0);
+    const min = Number(p.minStockLevel ?? 0);
+    if (stock > min) continue;
+    if (!includeOutOfStock && stock <= 0) continue;
+
+    const links = spLinks.filter((sp) => Number(sp.productId) === Number(p.id));
+    const suppliers = links
+      .map((sp) => {
+        const sup = suppliersById.get(Number(sp.supplierId));
+        if (!sup || sup.isActive === false) return null;
+        return {
+          supplierId: sup.id,
+          businessName: sup.businessName,
+          supplierCost: Number(sp.supplierCost || p.purchasePrice || 0),
+          isPreferred: Boolean(sp.isPreferred),
+        };
+      })
+      .filter(Boolean);
+
+    const targetStock = Math.max(min * 2, 10);
+    const suggestedReorderQty = Math.max(targetStock - stock, 1);
+
+    items.push({
+      productId: p.id,
+      name: p.name,
+      nameTa: p.nameTa || '',
+      sku: p.sku,
+      availableStock: stock,
+      minStockLevel: min,
+      purchasePrice: Number(p.purchasePrice || 0),
+      taxRate: Number(p.taxRate || 0),
+      suggestedReorderQty,
+      suppliers,
+    });
+  }
+  return items;
+}
+
+function computeSalesAndProfit(db, args = {}) {
+  const days = Math.max(1, Number(args.days || 30));
+  const now = new Date();
+  const start = args.startDate
+    ? new Date(`${args.startDate}T00:00:00.000Z`)
+    : new Date(now.getTime() - (days - 1) * 86400000);
+  if (!args.startDate) start.setHours(0, 0, 0, 0);
+
+  const productsById = new Map((db.products || []).map((p) => [Number(p.id), p]));
+  const sales = (db.sales || []).filter((s) => {
+    if (s.status === 'CANCELLED') return false;
+    const d = new Date(s.createdAt || s.date || now);
+    return d >= start && d <= now;
+  });
+
+  let revenueExclTax = 0;
+  let totalGrossSales = 0;
+  let cogs = 0;
+
+  for (const s of sales) {
+    totalGrossSales += Number(s.totalAmount || 0);
+    const items = s.items || [];
+    if (items.length > 0) {
+      for (const it of items) {
+        const qty = Number(it.quantity || 0);
+        const lineTotal = Number(it.totalAmount ?? Number(it.unitPrice || 0) * qty);
+        const lineTax = Number(it.taxAmount || 0);
+        revenueExclTax += lineTotal - lineTax;
+        const unitCost =
+          it.costPrice != null
+            ? Number(it.costPrice)
+            : Number(productsById.get(Number(it.productId))?.purchasePrice || 0);
+        cogs += unitCost * qty;
+      }
+    } else {
+      revenueExclTax += Number(s.subtotal || s.totalAmount || 0) - Number(s.taxAmount || 0);
+    }
+  }
+
+  const expenses = (db.expenses || [])
+    .filter((e) => {
+      const d = new Date(e.expenseDate || e.createdAt || now);
+      return d >= start && d <= now;
+    })
+    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+  const grossProfit = roundMoney(revenueExclTax - cogs);
+  const netProfit = roundMoney(grossProfit - expenses);
+  const profitPercentage = revenueExclTax > 0 ? roundMoney((grossProfit / revenueExclTax) * 100) : 0;
+
+  return {
+    days,
+    invoiceCount: sales.length,
+    totalGrossSales: roundMoney(totalGrossSales),
+    revenueExclTax: roundMoney(revenueExclTax),
+    cogs: roundMoney(cogs),
+    expenses: roundMoney(expenses),
+    grossProfit,
+    netProfit,
+    profitPercentage,
+  };
+}
+
+function prepareBillProposal(db, args, actorId) {
+  const requestedItems = Array.isArray(args?.items) ? args.items : [];
+  const paymentMethod = String(args?.paymentMethod || 'CASH').toUpperCase();
+  const resolvedItems = [];
+  const stockWarnings = [];
+  let subtotal = 0;
+  let taxAmount = 0;
+
+  for (const reqItem of requestedItems) {
+    const qty = Math.max(1, Number(reqItem.quantity ?? reqItem.qty ?? 1));
+    const itemQuery = reqItem.query || reqItem.name || reqItem.product || reqItem.productName;
+    let product = null;
+    if (reqItem.productId) {
+      product = (db.products || []).find((p) => Number(p.id) === Number(reqItem.productId) && p.isActive !== false);
+    } else if (itemQuery) {
+      const matches = findProducts(db, itemQuery, false, 1);
+      if (matches.length > 0) {
+        product = (db.products || []).find((p) => Number(p.id) === Number(matches[0].id));
+      }
+    }
+
+    if (!product) {
+      stockWarnings.push(`Product not found for "${itemQuery || reqItem.productId || 'unknown item'}"`);
+      continue;
+    }
+
+    const available = Number(product.availableStock ?? 0);
+    if (available < qty) {
+      stockWarnings.push(`Insufficient stock for ${product.name}: requested ${qty}, available ${available}`);
+    }
+
+    const unitPrice = Number(product.sellingPrice || 0);
+    const taxRate = Number(product.taxRate || 0);
+    const lineGross = roundMoney(unitPrice * qty);
+    const lineTax = roundMoney(lineGross - lineGross / (1 + taxRate / 100));
+    const lineSub = roundMoney(lineGross - lineTax);
+
+    subtotal = roundMoney(subtotal + lineSub);
+    taxAmount = roundMoney(taxAmount + lineTax);
+
+    resolvedItems.push({
+      productId: product.id,
+      name: product.name,
+      sku: product.sku,
+      quantity: qty,
+      unitPrice,
+      costPrice: Number(product.purchasePrice || 0),
+      taxRate,
+      taxAmount: lineTax,
+      totalAmount: lineGross,
+      availableStock: available,
+      rack: product.rack || '',
+      rackNo: product.rackNo || '',
+    });
+  }
+
+  const totalAmount = roundMoney(subtotal + taxAmount);
+  const previewId = `bill_${crypto.randomUUID()}`;
+  const idempotencyKey = `sms_bill_${crypto.randomUUID()}`;
+
+  const proposal = {
+    type: 'finalize_bill',
+    previewId,
+    idempotencyKey,
+    actorId,
+    createdAt: Date.now(),
+    payload: {
+      items: resolvedItems,
+      customerId: args?.customerId ? Number(args.customerId) : null,
+      paymentMethod,
+      subtotal,
+      taxAmount,
+      totalAmount,
+    },
+  };
+
+  if (resolvedItems.length > 0 && stockWarnings.length === 0) {
+    cleanupExpiredProposals();
+    pendingProposals.set(previewId, proposal);
+  }
+
+  return {
+    previewId,
+    idempotencyKey,
+    canConfirm: resolvedItems.length > 0 && stockWarnings.length === 0,
+    items: resolvedItems,
+    subtotal,
+    taxAmount,
+    totalAmount,
+    paymentMethod,
+    stockWarnings,
+  };
+}
+
+function preparePurchaseOrderProposals(db, args, actorId) {
+  const lowStock = getLowStockWithSuppliers(db, true);
+  const filterIds = Array.isArray(args?.productIds) ? new Set(args.productIds.map(Number)) : null;
+
+  const bySupplier = new Map();
+  const unassignedProducts = [];
+
+  for (const item of lowStock) {
+    if (filterIds && !filterIds.has(Number(item.productId))) continue;
+    const preferred = item.suppliers.find((s) => s.isPreferred) || item.suppliers[0];
+    if (!preferred) {
+      unassignedProducts.push({ productId: item.productId, name: item.name, availableStock: item.availableStock });
+      continue;
+    }
+
+    if (!bySupplier.has(preferred.supplierId)) {
+      bySupplier.set(preferred.supplierId, {
+        supplierId: preferred.supplierId,
+        supplierName: preferred.businessName,
+        items: [],
+        subtotal: 0,
+        taxAmount: 0,
+        totalAmount: 0,
+      });
+    }
+
+    const group = bySupplier.get(preferred.supplierId);
+    const unitCost = Number(preferred.supplierCost || item.purchasePrice || 0);
+    const qty = item.suggestedReorderQty;
+    const lineSub = roundMoney(unitCost * qty);
+    const lineTax = roundMoney((lineSub * Number(item.taxRate || 0)) / 100);
+
+    group.items.push({
+      productId: item.productId,
+      name: item.name,
+      sku: item.sku,
+      orderedQty: qty,
+      unitCost,
+      taxRate: item.taxRate,
+      taxAmount: lineTax,
+      totalAmount: roundMoney(lineSub + lineTax),
+    });
+    group.subtotal = roundMoney(group.subtotal + lineSub);
+    group.taxAmount = roundMoney(group.taxAmount + lineTax);
+    group.totalAmount = roundMoney(group.totalAmount + lineSub + lineTax);
+  }
+
+  const proposedOrders = Array.from(bySupplier.values());
+  const previewId = `po_${crypto.randomUUID()}`;
+  const idempotencyKey = `sms_po_${crypto.randomUUID()}`;
+
+  if (proposedOrders.length > 0) {
+    cleanupExpiredProposals();
+    pendingProposals.set(previewId, {
+      type: 'create_purchase_orders',
+      previewId,
+      idempotencyKey,
+      actorId,
+      createdAt: Date.now(),
+      payload: { proposedOrders },
+    });
+  }
+
+  return {
+    previewId,
+    idempotencyKey,
+    canConfirm: proposedOrders.length > 0,
+    proposedOrders,
+    unassignedProducts,
+  };
+}
+
+function getSupplierPipelineSummary(db, args = {}) {
+  const suppliers = (db.suppliers || []).filter((s) => s.isActive !== false);
+  const suppliersById = new Map(suppliers.map((s) => [Number(s.id), s.businessName]));
+  const counts = {
+    TO_ORDER: 0,
+    DELIVERY_IN_PROGRESS: 0,
+    RECEIVED: 0,
+    VERIFIED: 0,
+  };
+
+  const pos = (db.purchaseOrders || []).map((po) => {
+    const ts = String(po.trackingStatus || 'TO_ORDER').toUpperCase();
+    if (counts[ts] !== undefined) counts[ts] += 1;
+    else counts.TO_ORDER += 1;
+    return {
+      id: po.id,
+      poNumber: po.poNumber,
+      supplierName: suppliersById.get(Number(po.supplierId)) || `Supplier #${po.supplierId}`,
+      trackingStatus: ts,
+      status: po.status,
+      totalAmount: Number(po.totalAmount || 0),
+      itemCount: Array.isArray(po.items) ? po.items.length : 0,
+    };
+  });
+
+  const filter = args?.trackingStatus ? String(args.trackingStatus).toUpperCase() : null;
+  const filteredOrders = filter ? pos.filter((p) => p.trackingStatus === filter) : pos;
+
+  return {
+    supplierCount: suppliers.length,
+    totalPOs: pos.length,
+    counts,
+    filteredStatus: filter,
+    orders: filteredOrders.slice(0, 15),
+  };
+}
+
+function buildErpSnapshot(db) {
+  const pipeline = getSupplierPipelineSummary(db);
+  const lowStockCount = (db.products || []).filter(
+    (p) => p.isActive !== false && Number(p.availableStock ?? 0) <= Number(p.minStockLevel ?? 0)
+  ).length;
+  return {
+    activeProducts: (db.products || []).filter((p) => p.isActive !== false).length,
+    lowStockCount,
+    supplierCount: pipeline.supplierCount,
+    poCounts: pipeline.counts,
+    onlineOrderCount: (db.onlineOrders || []).length,
+  };
+}
+
+function lookupCustomerCredit(db, query) {
+  const q = String(query || '').trim().toLowerCase();
+  const ledgerByCustomer = new Map();
+  for (const entry of db.customerLedger || []) {
+    const cid = Number(entry.customerId);
+    const list = ledgerByCustomer.get(cid) || [];
+    list.push(entry);
+    ledgerByCustomer.set(cid, list);
+  }
+
+  return (db.customers || [])
+    .filter((c) => c.isActive !== false)
+    .filter((c) => {
+      const name = String(c.fullName || '').toLowerCase();
+      const phone = String(c.phone || '').toLowerCase();
+      const code = String(c.customerCode || '').toLowerCase();
+      return !q || name.includes(q) || phone.includes(q) || code.includes(q);
+    })
+    .slice(0, 10)
+    .map((c) => {
+      const entries = ledgerByCustomer.get(Number(c.id)) || [];
+      const balance =
+        entries.length > 0
+          ? Number(entries[entries.length - 1].balanceAfter || 0)
+          : roundMoney(
+              entries.reduce((s, e) => s + Number(e.debit || 0) - Number(e.credit || 0), 0)
+            );
+      return {
+        id: c.id,
+        customerCode: c.customerCode || '',
+        fullName: c.fullName,
+        phone: c.phone || '',
+        creditLimit: Number(c.creditLimit || 0),
+        creditBalance: roundMoney(balance),
+      };
+    });
+}
+
+function prepareStockAdjustmentProposal(db, args, actorId) {
+  let product = null;
+  if (args?.productId) {
+    product = (db.products || []).find((p) => Number(p.id) === Number(args.productId) && p.isActive !== false);
+  } else if (args?.query) {
+    const matches = findProducts(db, args.query, false, 1);
+    if (matches.length > 0) {
+      product = (db.products || []).find((p) => Number(p.id) === Number(matches[0].id));
+    }
+  }
+
+  if (!product) {
+    return { canConfirm: false, error: `Product not found for "${args?.query || args?.productId}".` };
+  }
+
+  const adjType = String(args?.type || 'STOCK_IN').toUpperCase();
+  const qty = Math.max(0.001, Number(args?.quantity || 0));
+  const currentStock = Number(product.availableStock ?? 0);
+  const delta = adjType === 'STOCK_IN' ? qty : -qty;
+  const newStock = roundMoney(currentStock + delta);
+
+  if (newStock < 0) {
+    return {
+      canConfirm: false,
+      error: `Cannot reduce ${product.name} by ${qty}; only ${currentStock} in stock.`,
+    };
+  }
+
+  const previewId = `stk_${crypto.randomUUID()}`;
+  const idempotencyKey = `sms_stk_${crypto.randomUUID()}`;
+  cleanupExpiredProposals();
+  pendingProposals.set(previewId, {
+    type: 'adjust_inventory_stock',
+    previewId,
+    idempotencyKey,
+    actorId,
+    createdAt: Date.now(),
+    payload: {
+      productId: product.id,
+      productName: product.name,
+      type: adjType,
+      quantity: qty,
+      delta,
+      previousStock: currentStock,
+      newStock,
+      reason: String(args?.reason || `SMS ${adjType}`),
+    },
+  });
+
+  return {
+    previewId,
+    idempotencyKey,
+    canConfirm: true,
+    productId: product.id,
+    productName: product.name,
+    type: adjType,
+    quantity: qty,
+    previousStock: currentStock,
+    newStock,
+  };
+}
+
+function prepareOrderStatusProposal(db, args, actorId) {
+  const orderNumber = String(args?.orderNumber || '').trim().toUpperCase();
+  const targetStatus = String(args?.status || '').trim().toUpperCase();
+  const allowed = ['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
+
+  const order = (db.onlineOrders || []).find(
+    (o) => String(o.orderNumber || '').toUpperCase() === orderNumber || Number(o.id) === Number(args?.orderId)
+  );
+  if (!order) {
+    return { canConfirm: false, error: `Online order "${orderNumber || args?.orderId}" not found.` };
+  }
+  if (!allowed.includes(targetStatus)) {
+    return { canConfirm: false, error: `Invalid target status "${targetStatus}".` };
+  }
+
+  const previewId = `ord_${crypto.randomUUID()}`;
+  const idempotencyKey = `sms_ord_${crypto.randomUUID()}`;
+  cleanupExpiredProposals();
+  pendingProposals.set(previewId, {
+    type: 'update_online_order_status',
+    previewId,
+    idempotencyKey,
+    actorId,
+    createdAt: Date.now(),
+    payload: {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      previousStatus: order.status,
+      newStatus: targetStatus,
+    },
+  });
+
+  return {
+    previewId,
+    idempotencyKey,
+    canConfirm: true,
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    previousStatus: order.status,
+    newStatus: targetStatus,
+  };
+}
+
+function getExpensesSummary(db, args = {}) {
+  const categoryFilter = args.category ? String(args.category).toUpperCase() : null;
+  const limit = Math.min(Math.max(Number(args.limit || 15), 1), 50);
+  const rows = (db.expenses || [])
+    .filter((e) => !categoryFilter || String(e.category || '').toUpperCase() === categoryFilter)
+    .sort((a, b) => new Date(b.expenseDate || b.createdAt || 0) - new Date(a.expenseDate || a.createdAt || 0));
+  const byCategory = {};
+  let totalAmount = 0;
+  for (const e of rows) {
+    const amt = Number(e.amount || 0);
+    const cat = String(e.category || 'OTHER').toUpperCase();
+    totalAmount += amt;
+    byCategory[cat] = roundMoney((byCategory[cat] || 0) + amt);
+  }
+  return {
+    totalAmount: roundMoney(totalAmount),
+    count: rows.length,
+    byCategory,
+    items: rows.slice(0, limit),
+  };
+}
+
+function prepareExpenseProposal(args, profileId) {
+  const title = String(args.title || '').trim();
+  const amount = roundMoney(args.amount || 0);
+  const category = String(args.category || 'OTHER').toUpperCase();
+  if (!title || amount <= 0) {
+    return { canConfirm: false, error: 'Expense title and positive amount are required.' };
+  }
+  const previewId = crypto.randomUUID();
+  const idempotencyKey = crypto.randomUUID();
+  const payload = { title, amount, category, notes: String(args.notes || '') };
+  pendingProposals.set(previewId, {
+    type: 'record_expense',
+    userId: profileId,
+    idempotencyKey,
+    createdAt: Date.now(),
+    payload,
+  });
+  return { previewId, idempotencyKey, canConfirm: true, ...payload };
+}
+
+function preparePoTrackingProposal(db, args, profileId) {
+  const poRef = String(args.poNumber || '').trim().toLowerCase();
+  const trackingStatus = String(args.trackingStatus || '').toUpperCase();
+  const po = (db.purchaseOrders || []).find(
+    (p) => String(p.poNumber || '').toLowerCase() === poRef || String(p.supplierName || '').toLowerCase().includes(poRef)
+  );
+  if (!po) return { canConfirm: false, error: `Purchase Order "${args.poNumber}" not found.` };
+  const previewId = crypto.randomUUID();
+  const idempotencyKey = crypto.randomUUID();
+  const payload = {
+    poId: po.id,
+    poNumber: po.poNumber,
+    previousStatus: po.trackingStatus || 'TO_ORDER',
+    newStatus: trackingStatus || 'RECEIVED',
+  };
+  pendingProposals.set(previewId, {
+    type: 'update_purchase_order_tracking',
+    userId: profileId,
+    idempotencyKey,
+    createdAt: Date.now(),
+    payload,
+  });
+  return { previewId, idempotencyKey, canConfirm: true, ...payload };
+}
+
+function prepareDeletePoProposal(db, args, profileId) {
+  const poRef = String(args.poNumber || '').trim().toLowerCase();
+  const po = (db.purchaseOrders || []).find((p) => String(p.poNumber || '').toLowerCase() === poRef);
+  if (!po) return { canConfirm: false, error: `Purchase Order "${args.poNumber}" not found.` };
+  const previewId = crypto.randomUUID();
+  const idempotencyKey = crypto.randomUUID();
+  const payload = { poId: po.id, poNumber: po.poNumber, totalAmount: Number(po.totalAmount || 0) };
+  pendingProposals.set(previewId, {
+    type: 'delete_purchase_order',
+    userId: profileId,
+    idempotencyKey,
+    createdAt: Date.now(),
+    payload,
+  });
+  return { previewId, idempotencyKey, canConfirm: true, ...payload };
+}
+
+function prepareSupplierPaymentProposal(db, args, profileId) {
+  const q = String(args.supplierName || '').trim().toLowerCase();
+  const amount = roundMoney(args.amount || 0);
+  const sup = (db.suppliers || []).find(
+    (s) => String(s.name || '').toLowerCase().includes(q) || String(s.supplierCode || '').toLowerCase() === q
+  );
+  if (!sup) return { canConfirm: false, error: `Supplier "${args.supplierName}" not found.` };
+  if (amount <= 0) return { canConfirm: false, error: 'Payment amount must be greater than zero.' };
+  const previewId = crypto.randomUUID();
+  const idempotencyKey = crypto.randomUUID();
+  const payload = {
+    supplierId: sup.id,
+    supplierName: sup.name,
+    amount,
+    paymentMode: String(args.paymentMode || 'BANK_TRANSFER').toUpperCase(),
+  };
+  pendingProposals.set(previewId, {
+    type: 'record_supplier_payment',
+    userId: profileId,
+    idempotencyKey,
+    createdAt: Date.now(),
+    payload,
+  });
+  return { previewId, idempotencyKey, canConfirm: true, ...payload };
+}
+
+function prepareCreateProductProposal(args, profileId) {
+  const name = String(args.name || '').trim();
+  const sellingPrice = roundMoney(args.sellingPrice || 0);
+  if (!name || sellingPrice <= 0) return { canConfirm: false, error: 'Product name and sellingPrice are required.' };
+  const previewId = crypto.randomUUID();
+  const idempotencyKey = crypto.randomUUID();
+  const payload = {
+    name,
+    sellingPrice,
+    costPrice: roundMoney(args.costPrice || sellingPrice * 0.8),
+    mrp: roundMoney(args.mrp || sellingPrice),
+    availableStock: Number(args.availableStock || 0),
+    unit: String(args.unit || 'pcs'),
+    rack: String(args.rack || ''),
+  };
+  pendingProposals.set(previewId, {
+    type: 'create_product',
+    userId: profileId,
+    idempotencyKey,
+    createdAt: Date.now(),
+    payload,
+  });
+  return { previewId, idempotencyKey, canConfirm: true, ...payload };
+}
+
+function prepareUpdateProductProposal(db, args, profileId) {
+  const matches = findProducts(db, args.query, false, 1);
+  if (!matches.length) return { canConfirm: false, error: `Product "${args.query}" not found.` };
+  const prod = matches[0];
+  const previewId = crypto.randomUUID();
+  const idempotencyKey = crypto.randomUUID();
+  const payload = {
+    productId: prod.id,
+    productName: prod.name,
+    sellingPrice: args.sellingPrice !== undefined ? roundMoney(args.sellingPrice) : undefined,
+    mrp: args.mrp !== undefined ? roundMoney(args.mrp) : undefined,
+    minStockLevel: args.minStockLevel !== undefined ? Number(args.minStockLevel) : undefined,
+    rack: args.rack !== undefined ? String(args.rack) : undefined,
+  };
+  pendingProposals.set(previewId, {
+    type: 'update_product_details',
+    userId: profileId,
+    idempotencyKey,
+    createdAt: Date.now(),
+    payload,
+  });
+  return { previewId, idempotencyKey, canConfirm: true, ...payload };
+}
+
+function getExpiryAlerts(db, args = {}) {
+  const days = Math.max(1, Number(args.days || 30));
+  const now = new Date();
+  const cutoff = new Date(now.getTime() + days * 86400000);
+  const items = [];
+  let expiredCount = 0;
+  let expiringSoonCount = 0;
+
+  for (const p of db.products || []) {
+    if (!p.isActive) continue;
+    const expStr = p.expiryDate;
+    if (!expStr) continue;
+    const exp = new Date(expStr);
+    if (Number.isNaN(exp.getTime())) continue;
+    if (exp < now) {
+      expiredCount += 1;
+      items.push({ id: p.id, name: p.name, expiryDate: expStr, availableStock: p.availableStock, status: 'EXPIRED' });
+    } else if (exp <= cutoff) {
+      expiringSoonCount += 1;
+      items.push({ id: p.id, name: p.name, expiryDate: expStr, availableStock: p.availableStock, status: 'EXPIRING_SOON' });
+    }
+  }
+  return { days, expiredCount, expiringSoonCount, items: items.slice(0, 30) };
+}
+
+function prepareCustomerCreditPaymentProposal(db, args, profileId) {
+  const matches = lookupCustomerCredit(db, args.query);
+  if (!matches.length) return { canConfirm: false, error: `Customer "${args.query}" not found.` };
+  const cust = matches[0];
+  const amount = roundMoney(args.amount || 0);
+  if (amount <= 0) return { canConfirm: false, error: 'Payment amount must be greater than zero.' };
+  const previewId = crypto.randomUUID();
+  const idempotencyKey = crypto.randomUUID();
+  const payload = {
+    customerId: cust.id,
+    fullName: cust.fullName,
+    amount,
+    previousBalance: cust.creditBalance,
+    newBalance: roundMoney(Math.max(0, cust.creditBalance - amount)),
+  };
+  pendingProposals.set(previewId, {
+    type: 'record_customer_credit_payment',
+    userId: profileId,
+    idempotencyKey,
+    createdAt: Date.now(),
+    payload,
+  });
+  return { previewId, idempotencyKey, canConfirm: true, ...payload };
+}
+
+function prepareLoyaltyProposal(db, args, profileId) {
+  const matches = lookupCustomerCredit(db, args.query);
+  if (!matches.length) return { canConfirm: false, error: `Customer "${args.query}" not found.` };
+  const cust = matches[0];
+  const points = Math.trunc(Number(args.points || 0));
+  if (!points) return { canConfirm: false, error: 'Non-zero points delta is required.' };
+  const previewId = crypto.randomUUID();
+  const idempotencyKey = crypto.randomUUID();
+  const payload = {
+    customerId: cust.id,
+    fullName: cust.fullName,
+    points,
+    reason: String(args.reason || 'SMS Loyalty Adjustment'),
+  };
+  pendingProposals.set(previewId, {
+    type: 'adjust_customer_loyalty_points',
+    userId: profileId,
+    idempotencyKey,
+    createdAt: Date.now(),
+    payload,
+  });
+  return { previewId, idempotencyKey, canConfirm: true, ...payload };
+}
+
+function prepareCreateCustomerProposal(args, profileId) {
+  const fullName = String(args.fullName || '').trim();
+  const phone = String(args.phone || '').trim();
+  if (!fullName || !phone) return { canConfirm: false, error: 'Customer fullName and phone are required.' };
+  const previewId = crypto.randomUUID();
+  const idempotencyKey = crypto.randomUUID();
+  const payload = { fullName, phone, creditLimit: roundMoney(args.creditLimit || 0) };
+  pendingProposals.set(previewId, {
+    type: 'create_customer',
+    userId: profileId,
+    idempotencyKey,
+    createdAt: Date.now(),
+    payload,
+  });
+  return { previewId, idempotencyKey, canConfirm: true, ...payload };
+}
+
+function getSalesInvoices(db, args = {}) {
+  const q = String(args.query || '').trim().toLowerCase();
+  const limit = Math.min(Math.max(Number(args.limit || 10), 1), 30);
+  const rows = (db.sales || [])
+    .filter((s) => {
+      if (!q) return true;
+      return (
+        String(s.invoiceNumber || '').toLowerCase().includes(q) ||
+        String(s.customerName || '').toLowerCase().includes(q) ||
+        String(s.paymentMethod || '').toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => new Date(b.saleDate || b.createdAt || 0) - new Date(a.saleDate || a.createdAt || 0))
+    .slice(0, limit);
+  const totalAmount = roundMoney(rows.reduce((sum, s) => sum + Number(s.grandTotal || s.totalAmount || 0), 0));
+  return { count: rows.length, totalAmount, items: rows };
+}
+
+function getNotificationsList(db, args = {}) {
+  const unreadOnly = Boolean(args.unreadOnly);
+  const all = db.notifications || [];
+  const items = all.filter((n) => !unreadOnly || !n.isRead).slice(0, 20);
+  const unreadCount = all.filter((n) => !n.isRead).length;
+  return { unreadCount, items };
+}
+
+function getStoreSettingsInfo(db) {
+  const s = db.settings || {};
+  return {
+    storeName: s.storeName || 'Sree Murugan Stores',
+    gstin: s.gstin || '',
+    invoicePrefix: s.invoicePrefix || 'INV',
+    lowStockThreshold: Number(s.lowStockThreshold || 10),
+    expiryAlertDays: Number(s.expiryAlertDays || 30),
+  };
+}
+
+function executeReadTool(db, profile, toolCall) {
+  const toolName = toolCall.tool;
+  const args = toolCall.args || {};
+  const requiredPerm = TOOL_PERMISSIONS[toolName];
+
+  if (!hasPerm(profile, requiredPerm)) {
+    return {
+      tool: toolName,
+      ok: false,
+      error: `Permission denied: requires '${requiredPerm}'.`,
+    };
+  }
+
+  switch (toolName) {
+    case 'navigate_erp': {
+      let route = args.route || '/dashboard';
+      const qStr = args.query ? String(args.query).replace(/^\?/, '') : '';
+      if (qStr && !route.includes('?')) {
+        route = `${route}?${qStr}`;
+      }
+      return {
+        tool: toolName,
+        ok: true,
+        data: { route, label: args.label || 'Page' },
+      };
+    }
+    case 'search_products':
+      return {
+        tool: toolName,
+        ok: true,
+        data: { items: findProducts(db, args.query, Boolean(args.lowStockOnly), Number(args.limit || 10)) },
+      };
+    case 'get_low_stock_products': {
+      const items = getLowStockWithSuppliers(db, args.includeOutOfStock !== false);
+      return { tool: toolName, ok: true, data: { count: items.length, items } };
+    }
+    case 'get_sales_and_profit_analytics':
+      return { tool: toolName, ok: true, data: computeSalesAndProfit(db, args) };
+    case 'get_pending_online_orders': {
+      const statusFilter = args.status ? String(args.status).toUpperCase() : null;
+      const orders = (db.onlineOrders || [])
+        .filter((o) =>
+          statusFilter
+            ? o.status === statusFilter
+            : !['DELIVERED', 'CANCELLED'].includes(String(o.status || '').toUpperCase())
+        )
+        .slice(0, Number(args.limit || 20));
+      return { tool: toolName, ok: true, data: { count: orders.length, orders } };
+    }
+    case 'prepare_bill':
+      return { tool: toolName, ok: true, data: prepareBillProposal(db, args, profile.id), requiresConfirmation: true };
+    case 'prepare_purchase_orders':
+      return { tool: toolName, ok: true, data: preparePurchaseOrderProposals(db, args, profile.id), requiresConfirmation: true };
+    case 'adjust_inventory_stock': {
+      const prop = prepareStockAdjustmentProposal(db, args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'update_online_order_status': {
+      const prop = prepareOrderStatusProposal(db, args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'get_customer_credit':
+      return { tool: toolName, ok: true, data: { items: lookupCustomerCredit(db, args.query) } };
+    case 'get_supplier_pipeline_summary':
+      return { tool: toolName, ok: true, data: getSupplierPipelineSummary(db, args) };
+    case 'get_expenses_summary':
+      return { tool: toolName, ok: true, data: getExpensesSummary(db, args) };
+    case 'record_expense': {
+      const prop = prepareExpenseProposal(args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'update_purchase_order_tracking': {
+      const prop = preparePoTrackingProposal(db, args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'delete_purchase_order': {
+      const prop = prepareDeletePoProposal(db, args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'record_supplier_payment': {
+      const prop = prepareSupplierPaymentProposal(db, args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'create_product': {
+      const prop = prepareCreateProductProposal(args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'update_product_details': {
+      const prop = prepareUpdateProductProposal(db, args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'get_expiry_alerts':
+      return { tool: toolName, ok: true, data: getExpiryAlerts(db, args) };
+    case 'record_customer_credit_payment': {
+      const prop = prepareCustomerCreditPaymentProposal(db, args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'adjust_customer_loyalty_points': {
+      const prop = prepareLoyaltyProposal(db, args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'create_customer': {
+      const prop = prepareCreateCustomerProposal(args, profile.id);
+      if (!prop.canConfirm) return { tool: toolName, ok: false, error: prop.error };
+      return { tool: toolName, ok: true, data: prop, requiresConfirmation: true };
+    }
+    case 'get_sales_invoices':
+      return { tool: toolName, ok: true, data: getSalesInvoices(db, args) };
+    case 'get_notifications':
+      return { tool: toolName, ok: true, data: getNotificationsList(db, args) };
+    case 'get_store_settings':
+      return { tool: toolName, ok: true, data: getStoreSettingsInfo(db) };
+    default:
+      return { tool: toolName, ok: false, error: `Tool '${toolName}' is not executable in read phase.` };
+  }
+}
+
+async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSupabase }) {
+  const message = String(req.body?.message || '').trim();
+  const history = Array.isArray(req.body?.history) ? req.body.history : [];
+  if (!message) {
+    return res.status(400).json({ success: false, message: 'Message is required.' });
+  }
+
+  let plan;
+  try {
+    const aiResp = await callAiService('/agent/chat', {
+      method: 'POST',
+      body: {
+        message,
+        permissions: profile.permissions || [],
+        history,
+        erp_snapshot: buildErpSnapshot(db),
+      },
+      timeoutMs: 45000,
+    });
+    plan = aiResp?.data;
+    if (!plan) {
+      return res.status(502).json({ success: false, message: 'AI service returned an empty plan.' });
+    }
+  } catch (err) {
+    return res.status(503).json({
+      success: false,
+      message: `SMS AI service (port 8000 / local LLM) is unavailable: ${err?.message || 'offline'}. Run "npm run dev" from the project root and wait a few seconds for the local model to finish loading.`,
+    });
+  }
+
+  const executedTools = [];
+  const actionTimeline = [];
+  let navigateTo = null;
+  let pendingConfirmation = null;
+
+  for (const tc of plan.tool_calls || []) {
+    if (tc.tool === 'start_or_get_picking_session') {
+      if (!hasPerm(profile, 'pos.access')) {
+        executedTools.push({ tool: tc.tool, ok: false, error: "Permission denied: requires 'pos.access'." });
+        actionTimeline.push({ type: 'error', label: "Permission denied: 'pos.access' required" });
+      } else {
+        const pickRes = await createOrGetPickingSession({
+          supabase,
+          db,
+          profile,
+          params: tc.args || {},
+          syncChangesToSupabase,
+        });
+        executedTools.push(
+          pickRes.ok
+            ? { tool: tc.tool, ok: true, data: pickRes.session }
+            : { tool: tc.tool, ok: false, error: pickRes.message }
+        );
+        actionTimeline.push({
+          type: pickRes.ok ? 'picking' : 'error',
+          label: pickRes.ok
+            ? `Loaded picking session ${pickRes.session.referenceNumber} (${pickRes.session.totalCount} items)`
+            : pickRes.message,
+        });
+      }
+      continue;
+    }
+    const result = executeReadTool(db, profile, tc);
+    executedTools.push(result);
+    if (result.ok && result.tool === 'navigate_erp') {
+      navigateTo = result.data.route;
+      actionTimeline.push({
+        type: 'navigate',
+        route: result.data.route,
+        label: `Navigated to ${result.data.label || result.data.route}`,
+      });
+    } else if (result.ok && result.tool === 'search_products') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Searched products (${result.data?.items?.length || 0} found)`,
+      });
+    } else if (result.ok && result.tool === 'get_sales_and_profit_analytics') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Calculated ${result.data?.days || 30}-day sales & profit (${result.data?.invoiceCount || 0} invoices)`,
+      });
+    } else if (result.ok && result.tool === 'get_low_stock_products') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Checked low-stock products (${result.data?.count || 0} items)`,
+      });
+    } else if (result.ok && result.tool === 'prepare_bill') {
+      actionTimeline.push({
+        type: result.data?.canConfirm ? 'confirm' : 'error',
+        label: result.data?.canConfirm
+          ? `Prepared bill for ${result.data.items.length} item(s) — awaiting confirmation`
+          : `Bill check failed: ${(result.data?.stockWarnings || []).join('; ') || 'No matching items'}`,
+      });
+    } else if (result.ok && result.tool === 'prepare_purchase_orders') {
+      actionTimeline.push({
+        type: result.data?.canConfirm ? 'confirm' : 'error',
+        label: result.data?.canConfirm
+          ? `Prepared ${result.data.proposedOrders.length} purchase order(s) — awaiting confirmation`
+          : 'No supplier-mapped low-stock items to order',
+      });
+    } else if (result.ok && result.tool === 'get_supplier_pipeline_summary') {
+      const c = result.data.counts || {};
+      actionTimeline.push({
+        type: 'query',
+        label: `Supplier Pipeline: ${c.TO_ORDER || 0} To Order, ${c.DELIVERY_IN_PROGRESS || 0} Delivery in Progress, ${c.RECEIVED || 0} Received, ${c.VERIFIED || 0} Verified`,
+      });
+    } else if (result.ok && result.tool === 'get_expenses_summary') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Loaded ${result.data?.count || 0} expense(s) totaling ₹${result.data?.totalAmount || 0}`,
+      });
+    } else if (result.ok && result.tool === 'get_expiry_alerts') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Checked expiry alerts (${result.data?.expiredCount || 0} expired, ${result.data?.expiringSoonCount || 0} expiring soon)`,
+      });
+    } else if (result.ok && result.tool === 'get_sales_invoices') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Fetched ${result.data?.count || 0} sales invoice(s)`,
+      });
+    } else if (result.ok && result.tool === 'get_notifications') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Checked notifications (${result.data?.unreadCount || 0} unread)`,
+      });
+    } else if (result.ok && result.tool === 'get_store_settings') {
+      actionTimeline.push({
+        type: 'query',
+        label: 'Read store settings from Supabase',
+      });
+    } else if (result.ok && result.tool === 'get_customer_credit') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Checked customer credit (${result.data?.items?.length || 0} match(es))`,
+      });
+    } else if (result.ok && result.tool === 'get_pending_online_orders') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Loaded ${result.data?.count || 0} pending online order(s)`,
+      });
+    } else if (result.ok && result.requiresConfirmation) {
+      actionTimeline.push({
+        type: 'confirm',
+        label: `Prepared ${result.tool.replace(/_/g, ' ')} — awaiting owner confirmation`,
+      });
+    } else if (!result.ok) {
+      actionTimeline.push({ type: 'error', label: result.error || `Failed: ${result.tool}` });
+    }
+    if (result.ok && result.requiresConfirmation && result.data?.canConfirm) {
+      const actionMap = {
+        prepare_bill: 'finalize_bill',
+        prepare_purchase_orders: 'create_purchase_orders',
+        adjust_inventory_stock: 'adjust_inventory_stock',
+        update_online_order_status: 'update_online_order_status',
+      };
+      pendingConfirmation = {
+        previewId: result.data.previewId,
+        idempotencyKey: result.data.idempotencyKey,
+        actionType: actionMap[result.tool] || result.tool,
+        summary: result.data,
+      };
+    }
+  }
+
+  // Ground the final reply in verified DB results so the LLM never contradicts Supabase
+  let finalReply = plan.reply;
+  const supTool = executedTools.find((t) => t.ok && t.tool === 'get_supplier_pipeline_summary');
+  const salesTool = executedTools.find((t) => t.ok && t.tool === 'get_sales_and_profit_analytics');
+  const lowTool = executedTools.find((t) => t.ok && t.tool === 'get_low_stock_products');
+  const prodTool = executedTools.find((t) => t.ok && t.tool === 'search_products');
+  const ordTool = executedTools.find((t) => t.ok && t.tool === 'get_pending_online_orders');
+  const credTool = executedTools.find((t) => t.ok && t.tool === 'get_customer_credit');
+  const expTool = executedTools.find((t) => t.ok && t.tool === 'get_expenses_summary');
+  const expiryTool = executedTools.find((t) => t.ok && t.tool === 'get_expiry_alerts');
+  const invTool = executedTools.find((t) => t.ok && t.tool === 'get_sales_invoices');
+  const notifTool = executedTools.find((t) => t.ok && t.tool === 'get_notifications');
+  const setTool = executedTools.find((t) => t.ok && t.tool === 'get_store_settings');
+
+  if (supTool) {
+    const c = supTool.data.counts || {};
+    const f = supTool.data.filteredStatus;
+    if (f) {
+      finalReply = `${f.replace(/_/g, ' ')}: ${c[f] ?? 0} order(s). (Total — To Order: ${c.TO_ORDER || 0}, Delivery in Progress: ${c.DELIVERY_IN_PROGRESS || 0}, Received: ${c.RECEIVED || 0}, Verified: ${c.VERIFIED || 0})`;
+    } else {
+      finalReply = `Suppliers: ${supTool.data.supplierCount}. PO Pipeline — To Order: ${c.TO_ORDER || 0}, Delivery in Progress: ${c.DELIVERY_IN_PROGRESS || 0}, Received: ${c.RECEIVED || 0}, Verified: ${c.VERIFIED || 0}.`;
+    }
+  } else if (salesTool) {
+    const d = salesTool.data;
+    finalReply = `Last ${d.days} day(s): Gross Sales ₹${d.totalGrossSales} across ${d.invoiceCount} invoice(s), Gross Profit ₹${d.grossProfit} (${d.profitPercentage}%), Net Profit ₹${d.netProfit}.`;
+  } else if (lowTool) {
+    finalReply = `Found ${lowTool.data.count} low-stock product(s) at or below minimum stock level.`;
+  } else if (prodTool) {
+    const items = prodTool.data.items || [];
+    if (items.length === 0) {
+      finalReply = 'No matching active products found in inventory.';
+    } else {
+      const top = items[0];
+      const rackInfo = top.rack ? ` (Rack ${top.rack}${top.rackNo ? `-${top.rackNo}` : ''})` : '';
+      finalReply = `Found ${items.length} matching product(s). Top match: ${top.name} — ₹${top.sellingPrice}, Stock: ${top.availableStock}${rackInfo}.`;
+    }
+  } else if (ordTool) {
+    finalReply = `Found ${ordTool.data.count} pending online order(s).`;
+  } else if (credTool) {
+    const items = credTool.data.items || [];
+    finalReply = items.length > 0
+      ? `Found ${items.length} customer(s): ${items[0].fullName} — Credit Due ₹${items[0].creditBalance} / Limit ₹${items[0].creditLimit}.`
+      : 'No matching customer found.';
+  } else if (expTool) {
+    finalReply = `Recorded ${expTool.data.count} expense(s) totaling ₹${expTool.data.totalAmount}.`;
+  } else if (expiryTool) {
+    finalReply = `Expiry check (${expiryTool.data.days}d): ${expiryTool.data.expiredCount} expired, ${expiryTool.data.expiringSoonCount} expiring soon.`;
+  } else if (invTool) {
+    finalReply = `Found ${invTool.data.count} invoice(s) totaling ₹${invTool.data.totalAmount}.`;
+  } else if (notifTool) {
+    finalReply = `You have ${notifTool.data.unreadCount} unread notification(s) (${notifTool.data.items.length} shown).`;
+  } else if (setTool) {
+    finalReply = `Store: ${setTool.data.storeName} | GSTIN: ${setTool.data.gstin || 'Not set'} | Invoice Prefix: ${setTool.data.invoicePrefix}.`;
+  } else if (pendingConfirmation) {
+    const label = String(pendingConfirmation.actionType || '').replace(/_/g, ' ');
+    finalReply = `Ready to ${label}. Please review the preview below and click Confirm to save to Supabase.`;
+  } else if (navigateTo && (!finalReply || /not (currently )?(supported|available)/i.test(finalReply))) {
+    const navTool = executedTools.find((t) => t.ok && t.tool === 'navigate_erp');
+    finalReply = `Opened ${navTool?.data?.label || navigateTo}.`;
+  }
+
+  return res.json({
+    success: true,
+    data: {
+      language: plan.language || 'en',
+      intent: plan.intent,
+      reply: finalReply,
+      steps: plan.steps || [],
+      actionTimeline,
+      toolResults: executedTools,
+      navigateTo,
+      pendingConfirmation,
+      codeReferences: plan.code_references || [],
+      aiOffline: Boolean(plan.aiOffline),
+    },
+  });
+}
+
+async function handleSmsConfirm(req, res, { supabase, db, profile, syncChangesToSupabase }) {
+  const { previewId, idempotencyKey } = req.body || {};
+  if (!previewId || !idempotencyKey) {
+    return res.status(400).json({ success: false, message: 'previewId and idempotencyKey are required.' });
+  }
+
+  if (confirmedKeys.has(idempotencyKey)) {
+    return res.status(409).json({ success: false, message: 'Duplicate confirmation blocked (already executed).' });
+  }
+
+  const proposal = pendingProposals.get(previewId);
+  if (!proposal || proposal.idempotencyKey !== idempotencyKey) {
+    return res.status(404).json({ success: false, message: 'Confirmation proposal expired or not found.' });
+  }
+  if (Number(proposal.actorId) !== Number(profile.id)) {
+    return res.status(403).json({ success: false, message: 'Only the requesting user can confirm this operation.' });
+  }
+
+  const perm = TOOL_PERMISSIONS[proposal.type];
+  if (!hasPerm(profile, perm)) {
+    return res.status(403).json({ success: false, message: `Permission denied: requires '${perm}'.` });
+  }
+
+  const nextDb = structuredClone(db);
+  const nowIso = new Date().toISOString();
+
+  if (proposal.type === 'finalize_bill') {
+    const existingDup = (nextDb.sales || []).find((s) => s.idempotencyKey === idempotencyKey);
+    if (existingDup) {
+      return res.status(409).json({ success: false, message: 'Duplicate bill prevented.' });
+    }
+
+    const { items, customerId, paymentMethod, subtotal, taxAmount, totalAmount } = proposal.payload;
+    // Re-validate live stock before deduction
+    for (const item of items) {
+      const prod = (nextDb.products || []).find((p) => Number(p.id) === Number(item.productId));
+      if (!prod || Number(prod.availableStock ?? 0) < Number(item.quantity)) {
+        return res.status(400).json({
+          success: false,
+          message: `Insufficient stock for ${item.name} during confirmation.`,
+        });
+      }
+      prod.availableStock = Number(prod.availableStock) - Number(item.quantity);
+    }
+
+    const settings = nextDb.settings || {};
+    const prefix = settings.invoicePrefix || 'INV';
+    const nextNum = Number(settings.nextInvoiceNumber || (nextDb.sales || []).length + 1001);
+    const invoiceNumber = `${prefix}-${nextNum}`;
+    settings.nextInvoiceNumber = nextNum + 1;
+    nextDb.settings = settings;
+
+    const saleId = nextNumericId(nextDb.sales);
+    const newSale = {
+      id: saleId,
+      invoiceNumber,
+      idempotencyKey,
+      customerId: customerId || null,
+      cashierId: profile.id,
+      channel: 'POS',
+      status: 'COMPLETED',
+      subtotal,
+      discountAmount: 0,
+      loyaltyDiscount: 0,
+      freightCharges: 0,
+      roundOff: 0,
+      inclusiveOfTax: true,
+      taxAmount,
+      totalAmount,
+      paidAmount: paymentMethod === 'CREDIT' ? 0 : totalAmount,
+      creditAmount: paymentMethod === 'CREDIT' ? totalAmount : 0,
+      notes: 'Created via SMS AI Companion',
+      items,
+      payments: [{ method: paymentMethod, amount: totalAmount }],
+      returns: [],
+      isDemo: false,
+      createdAt: nowIso,
+    };
+
+    nextDb.sales = [...(nextDb.sales || []), newSale];
+    nextDb.auditLogs = [
+      ...(nextDb.auditLogs || []),
+      {
+        id: nextNumericId(nextDb.auditLogs),
+        logType: 'AUDIT',
+        userId: profile.id,
+        action: 'SMS_BILL_CREATED',
+        entityType: 'Sale',
+        entityId: saleId,
+        details: { invoiceNumber, totalAmount },
+        createdAt: nowIso,
+      },
+    ];
+
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+
+    return res.json({
+      success: true,
+      data: {
+        actionType: 'finalize_bill',
+        saleId,
+        invoiceNumber,
+        totalAmount,
+        items,
+      },
+    });
+  }
+
+  if (proposal.type === 'create_purchase_orders') {
+    const createdOrders = [];
+    for (const poProp of proposal.payload.proposedOrders) {
+      const poId = nextNumericId(nextDb.purchaseOrders);
+      const poNumber = `PO-SMS-${poId}`;
+      const newPo = {
+        id: poId,
+        poNumber,
+        supplierId: poProp.supplierId,
+        status: 'DRAFT',
+        trackingStatus: 'TO_ORDER',
+        orderDate: nowIso,
+        expectedDate: null,
+        notes: 'Created via SMS AI Companion',
+        subtotal: poProp.subtotal,
+        taxAmount: poProp.taxAmount,
+        totalAmount: poProp.totalAmount,
+        createdById: profile.id,
+        items: poProp.items,
+        isDemo: false,
+      };
+      nextDb.purchaseOrders = [...(nextDb.purchaseOrders || []), newPo];
+      createdOrders.push({ id: poId, poNumber, supplierName: poProp.supplierName, totalAmount: poProp.totalAmount });
+    }
+
+    nextDb.auditLogs = [
+      ...(nextDb.auditLogs || []),
+      {
+        id: nextNumericId(nextDb.auditLogs),
+        logType: 'AUDIT',
+        userId: profile.id,
+        action: 'SMS_PURCHASE_ORDERS_CREATED',
+        entityType: 'PurchaseOrder',
+        entityId: createdOrders[0]?.id || null,
+        details: { count: createdOrders.length, orders: createdOrders },
+        createdAt: nowIso,
+      },
+    ];
+
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+
+    return res.json({
+      success: true,
+      data: {
+        actionType: 'create_purchase_orders',
+        createdOrders,
+      },
+    });
+  }
+
+  if (proposal.type === 'adjust_inventory_stock') {
+    const { productId, productName, type, quantity, delta, previousStock, newStock, reason } = proposal.payload;
+    const prod = (nextDb.products || []).find((p) => Number(p.id) === Number(productId));
+    if (!prod) {
+      return res.status(404).json({ success: false, message: 'Product no longer exists.' });
+    }
+    const liveStock = Number(prod.availableStock ?? 0);
+    const computed = roundMoney(liveStock + delta);
+    if (computed < 0) {
+      return res.status(400).json({ success: false, message: `Insufficient stock for ${productName}.` });
+    }
+    prod.availableStock = computed;
+
+    const txnId = nextNumericId(nextDb.inventoryTransactions);
+    nextDb.inventoryTransactions = [
+      ...(nextDb.inventoryTransactions || []),
+      {
+        id: txnId,
+        productId,
+        type,
+        quantityChange: delta,
+        balanceAfter: computed,
+        unitCost: Number(prod.purchasePrice || 0),
+        location: 'MAIN_STORE',
+        referenceType: 'SMS_ADJUSTMENT',
+        referenceId: txnId,
+        reason,
+        createdById: profile.id,
+        createdAt: nowIso,
+      },
+    ];
+    nextDb.auditLogs = [
+      ...(nextDb.auditLogs || []),
+      {
+        id: nextNumericId(nextDb.auditLogs),
+        logType: 'AUDIT',
+        userId: profile.id,
+        action: 'SMS_STOCK_ADJUSTED',
+        entityType: 'Product',
+        entityId: productId,
+        details: { productName, type, quantity, previousStock: liveStock, newStock: computed },
+        createdAt: nowIso,
+      },
+    ];
+
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+
+    return res.json({
+      success: true,
+      data: {
+        actionType: 'adjust_inventory_stock',
+        productId,
+        productName,
+        previousStock: liveStock,
+        newStock: computed,
+        transactionId: txnId,
+      },
+    });
+  }
+
+  if (proposal.type === 'update_online_order_status') {
+    const { orderId, orderNumber, previousStatus, newStatus } = proposal.payload;
+    const order = (nextDb.onlineOrders || []).find((o) => Number(o.id) === Number(orderId));
+    if (!order) {
+      return res.status(404).json({ success: false, message: `Order ${orderNumber} not found.` });
+    }
+    order.status = newStatus;
+    nextDb.auditLogs = [
+      ...(nextDb.auditLogs || []),
+      {
+        id: nextNumericId(nextDb.auditLogs),
+        logType: 'AUDIT',
+        userId: profile.id,
+        action: 'SMS_ORDER_STATUS_UPDATED',
+        entityType: 'OnlineOrder',
+        entityId: orderId,
+        details: { orderNumber, previousStatus, newStatus },
+        createdAt: nowIso,
+      },
+    ];
+
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+
+    return res.json({
+      success: true,
+      data: {
+        actionType: 'update_online_order_status',
+        orderId,
+        orderNumber,
+        previousStatus,
+        newStatus,
+      },
+    });
+  }
+
+  if (proposal.type === 'record_expense') {
+    const { title, amount, category, notes } = proposal.payload;
+    const expenseId = nextNumericId(nextDb.expenses);
+    nextDb.expenses = [
+      ...(nextDb.expenses || []),
+      {
+        id: expenseId,
+        title,
+        amount,
+        category,
+        notes,
+        expenseDate: nowIso.slice(0, 10),
+        createdById: profile.id,
+        createdAt: nowIso,
+      },
+    ];
+    nextDb.auditLogs = [
+      ...(nextDb.auditLogs || []),
+      {
+        id: nextNumericId(nextDb.auditLogs),
+        logType: 'AUDIT',
+        userId: profile.id,
+        action: 'SMS_EXPENSE_RECORDED',
+        entityType: 'Expense',
+        entityId: expenseId,
+        details: { title, amount, category },
+        createdAt: nowIso,
+      },
+    ];
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'record_expense', expenseId, title, amount, category } });
+  }
+
+  if (proposal.type === 'update_purchase_order_tracking') {
+    const { poId, poNumber, previousStatus, newStatus } = proposal.payload;
+    const po = (nextDb.purchaseOrders || []).find((p) => Number(p.id) === Number(poId));
+    if (!po) return res.status(404).json({ success: false, message: `PO ${poNumber} not found.` });
+    po.trackingStatus = newStatus;
+    if (newStatus === 'RECEIVED' || newStatus === 'VERIFIED') po.status = 'RECEIVED';
+    nextDb.auditLogs = [
+      ...(nextDb.auditLogs || []),
+      {
+        id: nextNumericId(nextDb.auditLogs),
+        logType: 'AUDIT',
+        userId: profile.id,
+        action: 'SMS_PO_TRACKING_UPDATED',
+        entityType: 'PurchaseOrder',
+        entityId: poId,
+        details: { poNumber, previousStatus, newStatus },
+        createdAt: nowIso,
+      },
+    ];
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'update_purchase_order_tracking', poId, poNumber, previousStatus, newStatus } });
+  }
+
+  if (proposal.type === 'delete_purchase_order') {
+    const { poId, poNumber } = proposal.payload;
+    nextDb.purchaseOrders = (nextDb.purchaseOrders || []).filter((p) => Number(p.id) !== Number(poId));
+    nextDb.auditLogs = [
+      ...(nextDb.auditLogs || []),
+      {
+        id: nextNumericId(nextDb.auditLogs),
+        logType: 'AUDIT',
+        userId: profile.id,
+        action: 'SMS_PO_DELETED',
+        entityType: 'PurchaseOrder',
+        entityId: poId,
+        details: { poNumber },
+        createdAt: nowIso,
+      },
+    ];
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'delete_purchase_order', poId, poNumber, deleted: true } });
+  }
+
+  if (proposal.type === 'record_supplier_payment') {
+    const { supplierId, supplierName, amount, paymentMode } = proposal.payload;
+    const sup = (nextDb.suppliers || []).find((s) => Number(s.id) === Number(supplierId));
+    if (!sup) return res.status(404).json({ success: false, message: `Supplier ${supplierName} not found.` });
+    const prevBal = Number(sup.outstandingBalance || 0);
+    const remainingBalance = roundMoney(Math.max(0, prevBal - amount));
+    sup.outstandingBalance = remainingBalance;
+    nextDb.auditLogs = [
+      ...(nextDb.auditLogs || []),
+      {
+        id: nextNumericId(nextDb.auditLogs),
+        logType: 'AUDIT',
+        userId: profile.id,
+        action: 'SMS_SUPPLIER_PAYMENT_RECORDED',
+        entityType: 'Supplier',
+        entityId: supplierId,
+        details: { supplierName, amount, paymentMode, remainingBalance },
+        createdAt: nowIso,
+      },
+    ];
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'record_supplier_payment', supplierId, supplierName, paidAmount: amount, remainingBalance } });
+  }
+
+  if (proposal.type === 'create_product') {
+    const { name, sellingPrice, costPrice, mrp, availableStock, unit, rack } = proposal.payload;
+    const productId = nextNumericId(nextDb.products);
+    const sku = `SKU-${String(productId).padStart(4, '0')}`;
+    nextDb.products = [
+      ...(nextDb.products || []),
+      {
+        id: productId,
+        sku,
+        name,
+        sellingPrice,
+        purchasePrice: costPrice,
+        mrp,
+        availableStock,
+        minStockLevel: 10,
+        unit,
+        rack,
+        isActive: true,
+        createdAt: nowIso,
+      },
+    ];
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'create_product', productId, sku, name, sellingPrice, availableStock } });
+  }
+
+  if (proposal.type === 'update_product_details') {
+    const { productId, productName, sellingPrice, mrp, minStockLevel, rack } = proposal.payload;
+    const prod = (nextDb.products || []).find((p) => Number(p.id) === Number(productId));
+    if (!prod) return res.status(404).json({ success: false, message: `Product ${productName} not found.` });
+    if (sellingPrice !== undefined) prod.sellingPrice = sellingPrice;
+    if (mrp !== undefined) prod.mrp = mrp;
+    if (minStockLevel !== undefined) prod.minStockLevel = minStockLevel;
+    if (rack !== undefined) prod.rack = rack;
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'update_product_details', productId, productName, sellingPrice: prod.sellingPrice, mrp: prod.mrp, rack: prod.rack } });
+  }
+
+  if (proposal.type === 'record_customer_credit_payment') {
+    const { customerId, fullName, amount } = proposal.payload;
+    const cust = (nextDb.customers || []).find((c) => Number(c.id) === Number(customerId));
+    if (!cust) return res.status(404).json({ success: false, message: `Customer ${fullName} not found.` });
+    const remainingBalance = roundMoney(Math.max(0, Number(cust.creditBalance || 0) - amount));
+    cust.creditBalance = remainingBalance;
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'record_customer_credit_payment', customerId, fullName, paidAmount: amount, remainingBalance } });
+  }
+
+  if (proposal.type === 'adjust_customer_loyalty_points') {
+    const { customerId, fullName, points } = proposal.payload;
+    const cust = (nextDb.customers || []).find((c) => Number(c.id) === Number(customerId));
+    if (!cust) return res.status(404).json({ success: false, message: `Customer ${fullName} not found.` });
+    const newPoints = Math.max(0, Number(cust.loyaltyPoints || 0) + points);
+    cust.loyaltyPoints = newPoints;
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'adjust_customer_loyalty_points', customerId, fullName, delta: points, newPoints } });
+  }
+
+  if (proposal.type === 'create_customer') {
+    const { fullName, phone, creditLimit } = proposal.payload;
+    const customerId = nextNumericId(nextDb.customers);
+    const customerCode = `CUST-${String(customerId).padStart(4, '0')}`;
+    nextDb.customers = [
+      ...(nextDb.customers || []),
+      {
+        id: customerId,
+        customerCode,
+        fullName,
+        phone,
+        creditLimit,
+        creditBalance: 0,
+        loyaltyPoints: 0,
+        createdAt: nowIso,
+      },
+    ];
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'create_customer', customerId, customerCode, fullName, phone } });
+  }
+
+  return res.status(400).json({ success: false, message: 'Unsupported confirmation action.' });
+}
+
+async function handleSmsStatus(req, res) {
+  try {
+    const health = await callAiService('/health', { timeoutMs: 2500 });
+    return res.json({ success: true, data: { aiReachable: true, ...health } });
+  } catch (err) {
+    return res.json({
+      success: true,
+      data: { aiReachable: false, error: err?.message || 'AI service offline' },
+    });
+  }
+}
+
+async function handleSmsVoiceStt(req, res, db = null) {
+  const { audioBase64, mimeType = 'audio/webm', languageHint } = req.body || {};
+  if (!audioBase64) {
+    return res.status(400).json({ success: false, message: 'audioBase64 is required.' });
+  }
+
+  try {
+    const buffer = Buffer.from(audioBase64, 'base64');
+    const ext = mimeType.includes('wav') ? 'wav' : mimeType.includes('ogg') ? 'ogg' : 'webm';
+    const form = new FormData();
+    form.append('audio', new Blob([buffer], { type: mimeType }), `recording.${ext}`);
+    if (languageHint) form.append('language_hint', languageHint);
+    if (db?.products?.length) {
+      const productNames = db.products
+        .filter((p) => p.isActive !== false && p.name)
+        .slice(0, 35)
+        .map((p) => p.name)
+        .join(', ');
+      if (productNames) form.append('prompt_hint', productNames);
+    }
+
+    const resp = await fetch(`${AI_SERVICE_URL}/voice/stt`, {
+      method: 'POST',
+      body: form,
+    });
+    const payload = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      return res.status(resp.status).json({
+        success: false,
+        message: payload?.detail || `STT failed with HTTP ${resp.status}`,
+      });
+    }
+    return res.json(payload);
+  } catch (err) {
+    return res.status(503).json({
+      success: false,
+      message: `Local STT service unavailable: ${err?.message || 'offline'}`,
+    });
+  }
+}
+
+async function handleSmsVoiceTts(req, res) {
+  const { text, language = 'en' } = req.body || {};
+  if (!text) {
+    return res.status(400).json({ success: false, message: 'text is required.' });
+  }
+
+  try {
+    const resp = await fetch(`${AI_SERVICE_URL}/voice/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, language }),
+    });
+    if (!resp.ok) {
+      const errJson = await resp.json().catch(() => ({}));
+      return res.status(resp.status).json({
+        success: false,
+        message: errJson?.detail || `TTS failed with HTTP ${resp.status}`,
+      });
+    }
+    const arrayBuf = await resp.arrayBuffer();
+    res.setHeader('Content-Type', 'audio/wav');
+    return res.status(200).send(Buffer.from(arrayBuf));
+  } catch (err) {
+    return res.status(503).json({
+      success: false,
+      message: `Local TTS service unavailable: ${err?.message || 'offline'}`,
+    });
+  }
+}
+
+module.exports = {
+  TOOL_PERMISSIONS,
+  handleSmsChat,
+  handleSmsConfirm,
+  handleSmsStatus,
+  handleSmsVoiceStt,
+  handleSmsVoiceTts,
+};

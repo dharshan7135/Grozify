@@ -21,6 +21,7 @@ router.patch('/:id/tracking', authorize('purchases.write'), validate(updateTrack
 router.post('/:id/approve', authorize('purchases.approve'), purchaseController.approveOrder);
 router.post('/:id/receive', authorize('purchases.write'), validate(receiveGoodsSchema), purchaseController.receiveGoods);
 router.post('/:id/cancel', authorize('purchases.approve'), purchaseController.cancelOrder);
+router.delete('/:id', authorize('purchases.write'), purchaseController.deleteOrder);
 router.post('/returns', authorize('purchases.write'), validate(purchaseReturnSchema), purchaseController.createReturn);
 
 module.exports = router;

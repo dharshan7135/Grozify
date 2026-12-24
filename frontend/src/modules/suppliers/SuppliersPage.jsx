@@ -20,7 +20,16 @@ import {
   History,
   Kanban,
   Users,
+  XCircle,
+  LayoutGrid,
+  List,
+  MessageSquare,
+  Send,
+  Copy,
 } from 'lucide-react';
+import { SupplierProductDiagram } from './SupplierProductDiagram';
+import { VisualTrackingSection } from './VisualTrackingSection';
+import { buildPoStageMessage, buildSupplierMessageLinks } from '../../utils/supplierMessaging';
 import { api, getErrorMessage } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -32,6 +41,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { DataTable } from '../../components/ui/DataTable';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 const TRACKING_COLUMNS = [
   {
@@ -83,10 +93,18 @@ const TRACKING_COLUMNS = [
 const TRACKING_META = Object.fromEntries(TRACKING_COLUMNS.map((c) => [c.key, c]));
 
 function getTrackingStatus(po) {
+  if (po.trackingStatus === 'VERIFIED_CLEARED') return 'VERIFIED';
   if (po.trackingStatus && TRACKING_META[po.trackingStatus]) return po.trackingStatus;
   if (po.status === 'RECEIVED') return 'VERIFIED';
   if (po.status === 'APPROVED' || po.status === 'PARTIAL') return 'DELIVERY_IN_PROGRESS';
   return 'TO_ORDER';
+}
+
+function hasStockAddedToInventory(po) {
+  if (!po) return false;
+  if (po.status === 'RECEIVED' || po.status === 'PARTIAL') return true;
+  if (po.trackingStatus === 'VERIFIED' || po.trackingStatus === 'VERIFIED_CLEARED') return true;
+  return (po.items || []).some((it) => Number(it.receivedQty || 0) > 0);
 }
 
 export function SuppliersPage() {
@@ -99,6 +117,14 @@ export function SuppliersPage() {
   const [activeTab, setActiveTab] = useState(
     ['board', 'suppliers', 'history'].includes(initialTab) ? initialTab : 'board'
   );
+  const [suppliersViewMode, setSuppliersViewMode] = useState(() => {
+    const saved = localStorage.getItem('suppliers-view-mode');
+    return ['table', 'grid', 'diagram'].includes(saved) ? saved : 'table';
+  });
+  const [historyViewMode, setHistoryViewMode] = useState(() => {
+    const saved = localStorage.getItem('supplier-history-view-mode');
+    return ['table', 'grid'].includes(saved) ? saved : 'table';
+  });
 
   const [suppliers, setSuppliers] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -154,12 +180,36 @@ export function SuppliersPage() {
 
   // Order Detail Modal
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [deletePoTarget, setDeletePoTarget] = useState(null);
+  const [deletingPo, setDeletingPo] = useState(false);
   const [movingOrderId, setMovingOrderId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [poDispatch, setPoDispatch] = useState(null);
+  const [waModalOpen, setWaModalOpen] = useState(false);
+  const [waStatus, setWaStatus] = useState({ connected: false, qrDataUrl: null, pairingCode: null, ownerPhone: '917373382999' });
+  const [waLoading, setWaLoading] = useState(false);
 
   const switchTab = (nextTab) => {
     setActiveTab(nextTab);
     setSearchParams(nextTab === 'board' ? {} : { tab: nextTab });
+  };
+
+  const handleSuppliersViewMode = (mode) => {
+    setSuppliersViewMode(mode);
+    localStorage.setItem('suppliers-view-mode', mode);
+  };
+
+  const handleHistoryViewMode = (mode) => {
+    setHistoryViewMode(mode);
+    localStorage.setItem('supplier-history-view-mode', mode);
+  };
+
+  const renderHistoryStatus = (r) => {
+    if (r.status === 'DELETED') return <Badge tone="danger">Deleted</Badge>;
+    if (r.status === 'CANCELLED') return <Badge tone="danger">Cancelled</Badge>;
+    const st = getTrackingStatus(r);
+    const meta = TRACKING_META[st];
+    return <Badge tone={meta.tone}>{meta.title}</Badge>;
   };
 
   const loadAll = async () => {
@@ -323,7 +373,7 @@ export function SuppliersPage() {
           ? [
               {
                 productId: String(defaultProd.id),
-                orderedQty: Math.max(10, Number(defaultProd.minStockLevel || 10)),
+                orderedQty: Math.max(10, Math.round(Number(defaultProd.minStockLevel || 10))),
                 unitCost: Number(defaultProd.purchasePrice || 0),
                 taxRate: Number(defaultProd.taxRate || 0),
               },
@@ -345,7 +395,7 @@ export function SuppliersPage() {
         ? [
             {
               productId: String(firstSupProd.id),
-              orderedQty: Math.max(10, Number(firstSupProd.minStockLevel || 10)),
+              orderedQty: Math.max(10, Math.round(Number(firstSupProd.minStockLevel || 10))),
               unitCost: Number(firstSupProd.purchasePrice || 0),
               taxRate: Number(firstSupProd.taxRate || 0),
             },
@@ -366,7 +416,7 @@ export function SuppliersPage() {
       ...f,
       items: lowItems.map((p) => ({
         productId: String(p.id),
-        orderedQty: Math.max(10, Number(p.minStockLevel || 10) * 2 - Number(p.availableStock || 0)),
+        orderedQty: Math.max(10, Math.round(Math.max(0, Number(p.minStockLevel || 10) * 2 - Number(p.availableStock || 0)))),
         unitCost: Number(p.purchasePrice || 0),
         taxRate: Number(p.taxRate || 0),
       })),
@@ -409,10 +459,154 @@ export function SuppliersPage() {
     }
   };
 
+  const fetchWaStatus = async () => {
+    try {
+      const token = localStorage.getItem('smartmart_staff_token') || '';
+      const r = await fetch('/api/purchases/whatsapp-status', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (r.ok) {
+        const j = await r.json();
+        if (j?.data) setWaStatus(j.data);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const requestWaPairingCode = async () => {
+    setWaLoading(true);
+    try {
+      const token = localStorage.getItem('smartmart_staff_token') || '';
+      const r = await fetch('/api/purchases/whatsapp-pair', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ phone: '917373382999' }),
+      });
+      const j = await r.json().catch(() => null);
+      if (j?.data?.pairingCode) {
+        setWaStatus((cur) => ({ ...cur, pairingCode: j.data.pairingCode }));
+        toast.success(`Pairing code ready: ${j.data.pairingCode}`);
+      } else if (j?.data?.connected) {
+        setWaStatus((cur) => ({ ...cur, connected: true }));
+        toast.success('WhatsApp (+91 7373382999) is already linked!');
+      } else if (j?.data?.error) {
+        toast.error(j.data.error);
+        await fetchWaStatus();
+      } else {
+        await fetchWaStatus();
+      }
+    } catch {
+      toast.error('Failed to request WhatsApp pairing code');
+    } finally {
+      setWaLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchWaStatus();
+  }, []);
+
+  useEffect(() => {
+    if (!waModalOpen || waStatus.connected) return undefined;
+    fetchWaStatus();
+    const timer = setInterval(fetchWaStatus, 2000);
+    return () => clearInterval(timer);
+  }, [waModalOpen, waStatus.connected]);
+
+  const triggerSupplierPoNotification = (order, nextTrackingStatus) => {
+    if (!order || nextTrackingStatus === 'VERIFIED_CLEARED') return;
+    const sup = suppliers.find((s) => Number(s.id) === Number(order.supplierId)) || order.supplier || {};
+    const message = buildPoStageMessage(order, sup, nextTrackingStatus, productName);
+    const links = buildSupplierMessageLinks(sup.phone, message);
+    setPoDispatch({
+      poNumber: order.poNumber,
+      supplierName: sup.businessName || 'Supplier',
+      stageLabel: TRACKING_META[nextTrackingStatus]?.title || nextTrackingStatus,
+      ...links,
+      message,
+      statusText: links.hasPhone ? 'Sending silently in background...' : 'No supplier phone saved',
+    });
+
+    // Silent background auto-send (strictly NO browser popup / WhatsApp tab opened)
+    if (links.hasPhone && typeof window !== 'undefined') {
+      const token = localStorage.getItem('smartmart_staff_token') || '';
+      fetch('/api/purchases/notify-supplier', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          poNumber: order.poNumber,
+          trackingStatus: nextTrackingStatus,
+          supplierPhone: sup.phone,
+          supplierName: sup.businessName || 'Supplier',
+          message,
+        }),
+      })
+        .then(async (r) => {
+          const json = await r.json().catch(() => null);
+          if (!r.ok) {
+            const errMsg = json?.message || `HTTP ${r.status}`;
+            setPoDispatch((cur) =>
+              cur?.poNumber === order.poNumber ? { ...cur, statusText: errMsg, needsPairing: r.status !== 401 } : cur
+            );
+            return;
+          }
+          const d = json?.data;
+          if (d?.whatsappSent || d?.smsSent) {
+            const channels = [d.whatsappSent && 'WhatsApp', d.smsSent && 'SMS'].filter(Boolean).join(' & ');
+            const okText = `Auto-sent via ${channels} to ${links.displayPhone}`;
+            toast.success(`${order.poNumber}: ${okText}`);
+            setPoDispatch((cur) => (cur?.poNumber === order.poNumber ? { ...cur, statusText: okText } : cur));
+          } else {
+            const reason = d?.whatsappReason || 'WhatsApp not linked yet';
+            setPoDispatch((cur) =>
+              cur?.poNumber === order.poNumber ? { ...cur, statusText: reason, needsPairing: true } : cur
+            );
+          }
+        })
+        .catch(() => {
+          setPoDispatch((cur) =>
+            cur?.poNumber === order.poNumber
+              ? { ...cur, statusText: 'Background relay unreachable', needsPairing: true }
+              : cur
+          );
+        });
+    }
+  };
+
   const moveOrderStatus = async (order, nextTrackingStatus, receiveToStock = false) => {
     const current = getTrackingStatus(order);
     if (current === nextTrackingStatus && !receiveToStock) return;
-    setMovingOrderId(order.id);
+    const prevOrder = order;
+    // Optimistic update so Kanban drag/drop and stage transitions happen instantaneously
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === order.id ? { ...o, trackingStatus: nextTrackingStatus } : o
+      )
+    );
+    if (selectedOrder?.id === order.id) {
+      setSelectedOrder((cur) => (cur ? { ...cur, trackingStatus: nextTrackingStatus } : cur));
+    }
+    const label =
+      nextTrackingStatus === 'VERIFIED_CLEARED'
+        ? 'Cleared'
+        : TRACKING_META[nextTrackingStatus]?.title || nextTrackingStatus;
+    if (!receiveToStock) {
+      toast.success(
+        nextTrackingStatus === 'VERIFIED_CLEARED'
+          ? `${order.poNumber} cleared from Kanban board`
+          : `${order.poNumber} moved to ${label}`
+      );
+      triggerSupplierPoNotification(order, nextTrackingStatus);
+    } else {
+      setMovingOrderId(order.id);
+    }
     try {
       const res = await api.patch(`/purchases/${order.id}/tracking`, {
         trackingStatus: nextTrackingStatus,
@@ -421,17 +615,39 @@ export function SuppliersPage() {
       const updated = res.data.data;
       setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
       if (selectedOrder?.id === order.id) setSelectedOrder(updated);
-      const label = TRACKING_META[nextTrackingStatus]?.title || nextTrackingStatus;
-      toast.success(
-        receiveToStock
-          ? `${order.poNumber} moved to ${label} & stock added to inventory`
-          : `${order.poNumber} moved to ${label}`
-      );
-      if (receiveToStock) loadAll();
+      if (receiveToStock) {
+        toast.success(`${order.poNumber} moved to ${label} & stock added to inventory`);
+        triggerSupplierPoNotification(updated, nextTrackingStatus);
+        loadAll();
+      }
     } catch (err) {
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? prevOrder : o)));
+      if (selectedOrder?.id === order.id) setSelectedOrder(prevOrder);
       toast.error(getErrorMessage(err));
     } finally {
-      setMovingOrderId(null);
+      if (receiveToStock) setMovingOrderId(null);
+    }
+  };
+
+  const clearAllVerifiedOrders = async () => {
+    const prevOrders = orders;
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.status !== 'CANCELLED' && o.status !== 'DELETED' && getTrackingStatus(o) === 'VERIFIED'
+          ? { ...o, trackingStatus: 'VERIFIED_CLEARED' }
+          : o
+      )
+    );
+    setSaving(true);
+    try {
+      const res = await api.post('/purchases/clear-verified');
+      const count = res.data?.data?.clearedCount ?? 0;
+      toast.success(count > 0 ? `Cleared ${count} verified PO(s) from Kanban board` : 'No verified POs to clear');
+    } catch (err) {
+      setOrders(prevOrders);
+      toast.error(getErrorMessage(err, 'Failed to clear verified POs'));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -443,9 +659,37 @@ export function SuppliersPage() {
     }
   };
 
+  const confirmDeleteOrder = async () => {
+    if (!deletePoTarget) return;
+    const target = deletePoTarget;
+    const isPermanent = target.status === 'DELETED';
+    const prevOrders = orders;
+    setOrders((prev) =>
+      isPermanent
+        ? prev.filter((o) => o.id !== target.id)
+        : prev.map((o) => (o.id === target.id ? { ...o, status: 'DELETED' } : o))
+    );
+    if (selectedOrder?.id === target.id) setSelectedOrder(null);
+    setDeletePoTarget(null);
+    setDeletingPo(true);
+    try {
+      await api.delete(`/purchases/${target.id}`);
+      toast.success(
+        isPermanent
+          ? `Purchase order ${target.poNumber} permanently deleted`
+          : `Purchase order ${target.poNumber} removed from Kanban board and moved to Order History`
+      );
+    } catch (err) {
+      setOrders(prevOrders);
+      toast.error(getErrorMessage(err, 'Failed to delete purchase order'));
+    } finally {
+      setDeletingPo(false);
+    }
+  };
+
   // Filtered datasets
   const activeOrders = useMemo(
-    () => orders.filter((o) => o.status !== 'CANCELLED'),
+    () => orders.filter((o) => o.status !== 'CANCELLED' && o.status !== 'DELETED' && o.trackingStatus !== 'VERIFIED_CLEARED'),
     [orders]
   );
 
@@ -479,7 +723,11 @@ export function SuppliersPage() {
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
       if (boardSupplierId && String(o.supplierId) !== String(boardSupplierId)) return false;
-      if (historyStatusFilter && getTrackingStatus(o) !== historyStatusFilter) return false;
+      if (historyStatusFilter === 'DELETED') {
+        if (o.status !== 'DELETED') return false;
+      } else if (historyStatusFilter) {
+        if (o.status === 'DELETED' || getTrackingStatus(o) !== historyStatusFilter) return false;
+      }
       if (!q) return true;
       return (
         o.poNumber.toLowerCase().includes(q) ||
@@ -681,12 +929,7 @@ export function SuppliersPage() {
     {
       key: 'trackingStatus',
       label: 'Order Stage',
-      render: (r) => {
-        if (r.status === 'CANCELLED') return <Badge tone="danger">Cancelled</Badge>;
-        const st = getTrackingStatus(r);
-        const meta = TRACKING_META[st];
-        return <Badge tone={meta.tone}>{meta.title}</Badge>;
-      },
+      render: (r) => renderHistoryStatus(r),
     },
     {
       key: 'actions',
@@ -700,6 +943,11 @@ export function SuppliersPage() {
           <Button variant="ghost" size="sm" onClick={() => downloadPoPdf(r)} title="Download Order PDF">
             <FileDown className="h-3.5 w-3.5" />
           </Button>
+          {hasPermission('purchases.write') && r.status === 'DELETED' && (
+            <Button variant="ghost" size="sm" onClick={() => setDeletePoTarget(r)} title="Permanently Delete PO from Database">
+              <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--color-danger)' }} />
+            </Button>
+          )}
         </div>
       ),
     },
@@ -725,6 +973,16 @@ export function SuppliersPage() {
         subtitle={t('suppliers.subtitle')}
         actions={
           <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setWaModalOpen(true);
+                fetchWaStatus();
+              }}
+            >
+              <Send className="h-3.5 w-3.5" /> {waStatus.connected ? 'WhatsApp Linked ✓' : 'Link WhatsApp (+91 7373382999)'}
+            </Button>
             {hasPermission('suppliers.write') && (
               <Button variant="secondary" size="sm" onClick={openCreateSupplier}>
                 <Plus className="h-3.5 w-3.5" /> {t('suppliers.addSupplier')}
@@ -785,6 +1043,7 @@ export function SuppliersPage() {
         >
           {[
             { id: 'board', label: t('suppliers.tabs.board'), icon: Kanban },
+            { id: 'visual', label: t('suppliers.tabs.visual') || 'Visual Tracking', icon: Truck },
             { id: 'suppliers', label: t('suppliers.tabs.suppliers'), icon: Users },
             { id: 'history', label: t('suppliers.tabs.history'), icon: History },
           ].map((tb) => {
@@ -846,6 +1105,7 @@ export function SuppliersPage() {
               {TRACKING_COLUMNS.map((c) => (
                 <option key={c.key} value={c.key}>{t(`suppliers.stages.${c.key}`)}</option>
               ))}
+              <option value="DELETED">Deleted</option>
             </select>
           )}
         </div>
@@ -865,9 +1125,14 @@ export function SuppliersPage() {
                 key={col.key}
                 onDragOver={(e) => {
                   e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
                   if (dropTargetCol !== col.key) setDropTargetCol(col.key);
                 }}
-                onDragLeave={() => setDropTargetCol((cur) => (cur === col.key ? null : cur))}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) {
+                    setDropTargetCol((cur) => (cur === col.key ? null : cur));
+                  }
+                }}
                 onDrop={(e) => {
                   e.preventDefault();
                   setDropTargetCol(null);
@@ -878,7 +1143,9 @@ export function SuppliersPage() {
                     moveOrderStatus(order, col.key, false);
                   }
                 }}
-                className="rounded-xl border flex flex-col min-h-[420px] transition-colors"
+                className={`rounded-xl border flex flex-col min-h-[420px] transition-all duration-150 ${
+                  isDropActive ? 'ring-2 ring-[var(--color-accent)] shadow-md' : ''
+                }`}
                 style={{
                   backgroundColor: isDropActive ? 'var(--color-accent-soft)' : 'var(--color-surface-subtle)',
                   borderColor: isDropActive ? 'var(--color-accent)' : col.accentBorder,
@@ -899,8 +1166,22 @@ export function SuppliersPage() {
                   <p className="text-[11px] mt-1 leading-snug" style={{ color: 'var(--color-ink-muted)' }}>
                     {t(`suppliers.stages.${col.key}_DESC`)}
                   </p>
-                  <div className="mt-1.5 font-mono-num text-[11px] font-semibold" style={{ color: 'var(--color-ink)' }}>
-                    {t('suppliers.valueLabel')}: {formatINR(colTotal)}
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <div className="font-mono-num text-[11px] font-semibold" style={{ color: 'var(--color-ink)' }}>
+                      {t('suppliers.valueLabel')}: {formatINR(colTotal)}
+                    </div>
+                    {col.key === 'VERIFIED' && colOrders.length > 0 && hasPermission('purchases.write') && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={saving}
+                        onClick={clearAllVerifiedOrders}
+                        title="Clear all Verified POs from Kanban board"
+                      >
+                        <XCircle className="h-3 w-3" style={{ color: 'var(--color-danger)' }} />
+                        Clear All
+                      </Button>
+                    )}
                   </div>
                 </div>
 
@@ -935,14 +1216,17 @@ export function SuppliersPage() {
                           key={order.id}
                           draggable={canEdit}
                           onDragStart={(e) => {
-                            setDraggedOrderId(order.id);
+                            e.dataTransfer.effectAllowed = 'move';
                             e.dataTransfer.setData('text/plain', String(order.id));
+                            requestAnimationFrame(() => setDraggedOrderId(order.id));
                           }}
                           onDragEnd={() => {
                             setDraggedOrderId(null);
                             setDropTargetCol(null);
                           }}
-                          className="erp-card p-3 space-y-2.5 hover:border-[var(--color-border-strong)] transition-all"
+                          className={`erp-card p-3 space-y-2.5 hover:border-[var(--color-border-strong)] transition-all duration-150 ${
+                            canEdit ? 'cursor-grab active:cursor-grabbing' : ''
+                          } ${draggedOrderId === order.id ? 'opacity-45 scale-[0.98]' : 'opacity-100'}`}
                         >
                           {/* Card Top Row */}
                           <div className="flex items-start justify-between gap-2">
@@ -1022,7 +1306,20 @@ export function SuppliersPage() {
                             )}
 
                             <div className="flex items-center gap-1">
-                              {canEdit && col.key === 'RECEIVED' && hasUnreceived && (
+                              {col.key === 'VERIFIED' && canEdit && (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  loading={isMoving}
+                                  onClick={() => moveOrderStatus(order, 'VERIFIED_CLEARED', false)}
+                                  title="Clear verified PO from Kanban board"
+                                >
+                                  <XCircle className="h-3.5 w-3.5" style={{ color: 'var(--color-danger)' }} />
+                                  {t('suppliers.clear')}
+                                </Button>
+                              )}
+
+                              {col.key === 'RECEIVED' && hasUnreceived && canEdit && (
                                 <Button
                                   size="sm"
                                   variant="secondary"
@@ -1051,6 +1348,17 @@ export function SuppliersPage() {
                               <Button variant="ghost" size="sm" onClick={() => setSelectedOrder(order)} title="Inspect Order">
                                 <Eye className="h-3.5 w-3.5" />
                               </Button>
+                              {canEdit && col.key !== 'VERIFIED' && !hasStockAddedToInventory(order) && (
+                                <Button
+                                  size="sm"
+                                  variant="danger"
+                                  onClick={() => setDeletePoTarget(order)}
+                                  title="Delete Purchase Order (moves to Order History)"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  Delete
+                                </Button>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -1064,14 +1372,317 @@ export function SuppliersPage() {
         </div>
       )}
 
+      {/* TAB 1B: VISUAL TRACKING */}
+      {activeTab === 'visual' && (
+        <VisualTrackingSection
+          columns={TRACKING_COLUMNS}
+          orders={filteredBoardOrders}
+          loading={loading}
+          movingOrderId={movingOrderId}
+          hasWritePermission={hasPermission('purchases.write')}
+          getTrackingStatus={getTrackingStatus}
+          onMoveOrderStatus={moveOrderStatus}
+          onInspectOrder={setSelectedOrder}
+          onDownloadPdf={downloadPoPdf}
+          onDeleteOrder={setDeletePoTarget}
+          onClearAllVerified={clearAllVerifiedOrders}
+          clearingVerified={saving}
+          onNewOrder={() => openPlaceOrderModal()}
+          t={t}
+          productName={productName}
+          unitCode={unitCode}
+        />
+      )}
+
       {/* TAB 2: SUPPLIERS & PRODUCTS */}
       {activeTab === 'suppliers' && (
-        <DataTable columns={supplierColumns} rows={filteredSuppliers} loading={loading} />
+        <div className="space-y-3">
+          <div className="flex items-center justify-end">
+            <div
+              className="inline-flex p-1 rounded-xl border gap-1"
+              style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}
+            >
+              {[
+                { id: 'table', label: 'Table View', icon: List },
+                { id: 'grid', label: 'Grid View', icon: LayoutGrid },
+                { id: 'diagram', label: 'Flow Diagram' },
+              ].map((mode) => {
+                const ModeIcon = mode.icon;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => handleSuppliersViewMode(mode.id)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5"
+                    style={{
+                      backgroundColor: suppliersViewMode === mode.id ? 'var(--color-active-bg)' : 'transparent',
+                      color: suppliersViewMode === mode.id ? 'var(--color-active-fg)' : 'var(--color-ink-muted)',
+                    }}
+                  >
+                    {ModeIcon && <ModeIcon className="h-3.5 w-3.5" />}
+                    {mode.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {suppliersViewMode === 'table' ? (
+            <DataTable columns={supplierColumns} rows={filteredSuppliers} loading={loading} />
+          ) : suppliersViewMode === 'grid' ? (
+            loading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="erp-card h-52 animate-pulse" />
+                ))}
+              </div>
+            ) : filteredSuppliers.length === 0 ? (
+              <div className="erp-card p-8 text-center text-xs" style={{ color: 'var(--color-ink-muted)' }}>
+                No suppliers found.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                {filteredSuppliers.map((r) => {
+                  const list = r.suppliedProducts || [];
+                  return (
+                    <div key={r.id} className="erp-card p-4 flex flex-col gap-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm truncate" style={{ color: 'var(--color-ink)' }}>
+                            {r.businessName}
+                          </div>
+                          <div className="font-mono-num text-[11px] truncate mt-0.5" style={{ color: 'var(--color-ink-muted)' }}>
+                            {r.supplierCode} · {r.city || 'Local'} {r.gstin ? `· ${r.gstin}` : ''}
+                          </div>
+                        </div>
+                        <Badge tone={r.outstandingAmount > 0 ? 'warning' : 'success'}>
+                          {formatINR(r.outstandingAmount)}
+                        </Badge>
+                      </div>
+
+                      <div className="text-xs space-y-0.5">
+                        <div className="font-medium">{r.contactPerson || '—'}</div>
+                        <div className="font-mono-num" style={{ color: 'var(--color-ink-muted)' }}>{r.phone}</div>
+                        {r.email && (
+                          <div className="truncate text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>{r.email}</div>
+                        )}
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <span className="text-[11px] font-semibold" style={{ color: 'var(--color-ink-muted)' }}>
+                            Products Supplied
+                          </span>
+                          <Badge tone="accent">{list.length} items</Badge>
+                        </div>
+                        {list.length === 0 ? (
+                          <span className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>No products assigned</span>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {list.slice(0, 4).map((sp) => (
+                              <span
+                                key={sp.productId}
+                                className="text-[11px] px-1.5 py-0.5 rounded border truncate max-w-[150px]"
+                                style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface-subtle)' }}
+                                title={productName(sp)}
+                              >
+                                {productName(sp)}
+                              </span>
+                            ))}
+                            {list.length > 4 && (
+                              <button
+                                type="button"
+                                onClick={() => openDetails(r.id, 'products')}
+                                className="text-[11px] font-semibold hover:underline cursor-pointer"
+                                style={{ color: 'var(--color-accent-text)' }}
+                              >
+                                +{list.length - 4} more
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+                        <span>Open Orders</span>
+                        <Badge tone={r.activeOrdersCount > 0 ? 'info' : 'neutral'}>
+                          {r.activeOrdersCount || 0} active
+                        </Badge>
+                      </div>
+
+                      <div
+                        className="pt-3 border-t flex flex-wrap items-center gap-1.5 mt-auto"
+                        style={{ borderColor: 'var(--color-border)' }}
+                      >
+                        <Button variant="secondary" size="sm" onClick={() => openDetails(r.id, 'products')} title="Products, Orders & Ledger">
+                          <Eye className="h-3.5 w-3.5" /> View
+                        </Button>
+                        {hasPermission('purchases.write') && (
+                          <Button size="sm" onClick={() => openPlaceOrderModal(r.id)} title="Place Stock Order">
+                            <Plus className="h-3.5 w-3.5" /> Order
+                          </Button>
+                        )}
+                        {hasPermission('suppliers.write') && (
+                          <>
+                            <Button variant="ghost" size="sm" onClick={() => openEditSupplier(r)} title="Edit Supplier">
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </Button>
+                            {r.outstandingAmount > 0 && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                  setPayModal(r);
+                                  setPayForm({ amount: String(r.outstandingAmount), method: 'BANK_TRANSFER', reference: '', notes: '' });
+                                }}
+                              >
+                                <IndianRupee className="h-3 w-3" /> Pay
+                              </Button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          ) : (
+            <SupplierProductDiagram
+              suppliers={filteredSuppliers}
+              onInspectSupplier={openDetails}
+              onEditSupplier={openEditSupplier}
+              onPlaceOrder={openPlaceOrderModal}
+              canWriteSuppliers={hasPermission('suppliers.write')}
+              canWritePurchases={hasPermission('purchases.write')}
+            />
+          )}
+        </div>
       )}
 
       {/* TAB 3: ORDER HISTORY */}
       {activeTab === 'history' && (
-        <DataTable columns={historyColumns} rows={filteredHistoryOrders} loading={loading} />
+        <div className="space-y-3">
+          <div className="flex items-center justify-end">
+            <div
+              className="inline-flex p-1 rounded-xl border gap-1"
+              style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}
+            >
+              {[
+                { id: 'table', label: 'Table View', icon: List },
+                { id: 'grid', label: 'Grid View', icon: LayoutGrid },
+              ].map((mode) => {
+                const ModeIcon = mode.icon;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => handleHistoryViewMode(mode.id)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5"
+                    style={{
+                      backgroundColor: historyViewMode === mode.id ? 'var(--color-active-bg)' : 'transparent',
+                      color: historyViewMode === mode.id ? 'var(--color-active-fg)' : 'var(--color-ink-muted)',
+                    }}
+                  >
+                    <ModeIcon className="h-3.5 w-3.5" />
+                    {mode.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {historyViewMode === 'table' ? (
+            <DataTable columns={historyColumns} rows={filteredHistoryOrders} loading={loading} />
+          ) : loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="erp-card h-52 animate-pulse" />
+              ))}
+            </div>
+          ) : filteredHistoryOrders.length === 0 ? (
+            <div className="erp-card p-8 text-center text-xs" style={{ color: 'var(--color-ink-muted)' }}>
+              No purchase orders found.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {filteredHistoryOrders.map((r) => (
+                <div key={r.id} className="erp-card p-4 flex flex-col gap-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(r)}
+                      className="text-left min-w-0 cursor-pointer group"
+                    >
+                      <div className="font-mono-num text-xs font-bold group-hover:underline" style={{ color: 'var(--color-ink)' }}>
+                        {r.poNumber}
+                      </div>
+                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--color-ink-muted)' }}>
+                        {formatDateIN(r.orderDate)}
+                      </div>
+                    </button>
+                    {renderHistoryStatus(r)}
+                  </div>
+
+                  <div className="text-xs">
+                    <div className="font-medium">{r.supplier?.businessName || 'Supplier'}</div>
+                    <div className="font-mono-num text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+                      {r.supplier?.phone || '—'}
+                    </div>
+                  </div>
+
+                  <div
+                    className="rounded-md p-2 space-y-1 text-[11px]"
+                    style={{ backgroundColor: 'var(--color-surface-subtle)' }}
+                  >
+                    {(r.items || []).length === 0 ? (
+                      <span style={{ color: 'var(--color-ink-muted)' }}>No products listed</span>
+                    ) : (
+                      <>
+                        {(r.items || []).slice(0, 3).map((it) => (
+                          <div key={it.id} className="flex items-center justify-between gap-2">
+                            <span className="truncate">{productName(it.product) || it.product?.name || `Product #${it.productId}`}</span>
+                            <span className="font-mono-num font-semibold shrink-0">
+                              × {Number(it.orderedQty)} {unitCode(it.product?.unit)}
+                            </span>
+                          </div>
+                        ))}
+                        {(r.items || []).length > 3 && (
+                          <div className="text-[10px] font-medium" style={{ color: 'var(--color-ink-muted)' }}>
+                            +{r.items.length - 3} more product(s)
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  <div
+                    className="pt-3 border-t flex flex-wrap items-center justify-between gap-2 mt-auto"
+                    style={{ borderColor: 'var(--color-border)' }}
+                  >
+                    <div>
+                      <div className="text-[10px]" style={{ color: 'var(--color-ink-muted)' }}>Amount</div>
+                      <div className="font-mono-num text-sm font-bold">{formatINR(r.totalAmount)}</div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button variant="secondary" size="sm" onClick={() => setSelectedOrder(r)}>
+                        <Eye className="h-3.5 w-3.5" /> Details
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => downloadPoPdf(r)} title="Download Order PDF">
+                        <FileDown className="h-3.5 w-3.5" />
+                      </Button>
+                      {hasPermission('purchases.write') && r.status === 'DELETED' && (
+                        <Button variant="ghost" size="sm" onClick={() => setDeletePoTarget(r)} title="Permanently Delete PO from Database">
+                          <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--color-danger)' }} />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       {/* MODAL: ADD / EDIT SUPPLIER (with Products Handled checklist) */}
@@ -1592,13 +2203,13 @@ export function SuppliersPage() {
                   <input
                     type="number"
                     min="1"
-                    step="0.5"
+                    step="1"
                     required
                     value={it.orderedQty}
                     onChange={(e) =>
                       setOrderForm((f) => ({
                         ...f,
-                        items: f.items.map((row, i) => (i === idx ? { ...row, orderedQty: e.target.value } : row)),
+                        items: f.items.map((row, i) => (i === idx ? { ...row, orderedQty: Math.round(Number(e.target.value)) } : row)),
                       }))
                     }
                     className="w-full rounded border px-2 py-1.5 font-mono-num"
@@ -1766,6 +2377,11 @@ export function SuppliersPage() {
                   <Button variant="secondary" size="sm" onClick={() => downloadPoPdf(selectedOrder)}>
                     <FileDown className="h-3.5 w-3.5" /> Download PO PDF
                   </Button>
+                  {hasPermission('purchases.write') && (!hasStockAddedToInventory(selectedOrder) || selectedOrder?.status === 'DELETED') && (
+                    <Button variant="danger" size="sm" onClick={() => setDeletePoTarget(selectedOrder)}>
+                      <Trash2 className="h-3.5 w-3.5" /> {selectedOrder?.status === 'DELETED' ? 'Permanently Delete' : 'Delete PO'}
+                    </Button>
+                  )}
                   {hasPermission('purchases.write') && hasUnreceived && selectedOrder.status !== 'CANCELLED' && (
                     <Button
                       size="sm"
@@ -1810,6 +2426,173 @@ export function SuppliersPage() {
             <Button type="submit" loading={saving}>Record Payment</Button>
           </div>
         </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deletePoTarget)}
+        onClose={() => setDeletePoTarget(null)}
+        onConfirm={confirmDeleteOrder}
+        loading={deletingPo}
+        title={
+          deletePoTarget?.status === 'DELETED'
+            ? `Permanently Delete ${deletePoTarget?.poNumber || ''}?`
+            : `Delete Purchase Order ${deletePoTarget?.poNumber || ''}?`
+        }
+        message={
+          deletePoTarget?.status === 'DELETED'
+            ? 'This will permanently delete this purchase order from the database. This action cannot be undone.'
+            : 'This will remove the purchase order from the Kanban board and move it to Order History as Deleted.'
+        }
+        confirmLabel={deletePoTarget?.status === 'DELETED' ? 'Permanently Delete' : 'Delete PO'}
+        variant="danger"
+      />
+
+      {/* SUPPLIER SILENT AUTO-SEND PO BILL STATUS BAR */}
+      {poDispatch && (
+        <div
+          className="fixed bottom-4 left-4 z-40 w-[380px] max-w-[calc(100vw-2rem)] rounded-2xl border shadow-2xl p-4 space-y-2.5"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            borderColor: 'var(--color-accent)',
+          }}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-xs font-bold flex items-center gap-1.5">
+                <MessageSquare className="h-4 w-4" style={{ color: 'var(--color-accent)' }} />
+                <span>PO Bill Auto-Dispatch · {poDispatch.supplierName}</span>
+              </div>
+              <div className="text-[11px] mt-0.5" style={{ color: 'var(--color-ink-muted)' }}>
+                {poDispatch.poNumber} · Stage: <strong>{poDispatch.stageLabel}</strong>
+                {poDispatch.displayPhone ? ` · ${poDispatch.displayPhone}` : ''}
+              </div>
+              <div className="text-[11px] font-semibold mt-1" style={{ color: 'var(--color-accent)' }}>
+                {poDispatch.statusText}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPoDispatch(null)}
+              className="text-xs px-1.5 py-0.5 rounded hover:opacity-75 cursor-pointer"
+              aria-label="Close supplier message panel"
+            >
+              ✕
+            </button>
+          </div>
+
+          <pre
+            className="text-[11px] whitespace-pre-wrap rounded-lg border p-2.5 max-h-32 overflow-y-auto font-sans"
+            style={{
+              backgroundColor: 'var(--color-surface-subtle)',
+              borderColor: 'var(--color-border)',
+            }}
+          >
+            {poDispatch.message}
+          </pre>
+
+          <div className="flex flex-wrap gap-2">
+            {poDispatch.needsPairing && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setWaModalOpen(true);
+                  fetchWaStatus();
+                }}
+              >
+                <Send className="h-3.5 w-3.5" /> Link WhatsApp (+91 7373382999)
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(poDispatch.message);
+                  toast.success('PO bill message copied');
+                } catch {
+                  toast.error('Copy failed');
+                }
+              }}
+            >
+              <Copy className="h-3.5 w-3.5" /> Copy
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ONE-TIME OPEN-SOURCE WHATSAPP RELAY LINKING (+91 7373382999) */}
+      <Modal
+        open={waModalOpen}
+        onClose={() => setWaModalOpen(false)}
+        title="Link Owner WhatsApp (+91 7373382999) for Silent Auto-Send"
+        size="sm"
+      >
+        <div className="space-y-3 text-xs">
+          <p style={{ color: 'var(--color-ink-muted)' }}>
+            Link your WhatsApp once inside the ERP (powered by open-source Baileys). After linking, every PO stage change sends automatically in the background without opening any browser window.
+          </p>
+          {waStatus.connected ? (
+            <div className="rounded-lg border p-3 font-semibold" style={{ borderColor: 'var(--color-success-soft)', backgroundColor: 'var(--color-success-soft)' }}>
+              Connected and ready! PO bills are auto-sending silently.
+            </div>
+          ) : waStatus.registered ? (
+            <div className="rounded-lg border p-3 space-y-2" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="font-semibold">WhatsApp paired! Finishing background connection...</div>
+              <div className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+                {waStatus.lastError ? `Status: ${waStatus.lastError}` : 'Please wait a few seconds while the session connects.'}
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" onClick={fetchWaStatus}>
+                  Refresh Status
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={async () => {
+                    const token = localStorage.getItem('smartmart_staff_token') || '';
+                    const r = await fetch('/api/purchases/whatsapp-reset', {
+                      method: 'POST',
+                      headers: token ? { Authorization: `Bearer ${token}` } : {},
+                    });
+                    const j = await r.json().catch(() => null);
+                    if (j?.data) setWaStatus(j.data);
+                  }}
+                >
+                  Reset &amp; Re-link
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {waStatus.qrDataUrl && (
+                <div className="flex flex-col items-center gap-1">
+                  <img src={waStatus.qrDataUrl} alt="WhatsApp Link QR" className="w-44 h-44 rounded-lg border" />
+                  <span className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+                    Scan in WhatsApp → Linked Devices → Link a Device
+                  </span>
+                </div>
+              )}
+              {waStatus.pairingCode && (
+                <div className="rounded-lg border p-3 text-center">
+                  <div className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+                    Enter this code in WhatsApp → Linked Devices → Link with phone number:
+                  </div>
+                  <div className="text-lg font-mono-num font-bold tracking-widest mt-1">
+                    {waStatus.pairingCode}
+                  </div>
+                </div>
+              )}
+              <div className="flex gap-2">
+                <Button size="sm" loading={waLoading} onClick={requestWaPairingCode}>
+                  Get 8-Digit Pairing Code (+91 7373382999)
+                </Button>
+                <Button size="sm" variant="secondary" onClick={fetchWaStatus}>
+                  Refresh Status
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </Modal>
     </div>
   );

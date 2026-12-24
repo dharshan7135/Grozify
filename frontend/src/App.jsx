@@ -98,6 +98,7 @@ export default function App() {
                     <Route path="products" element={<ProtectedRoute permission="products.view"><StockInventoryPage defaultTab="products" /></ProtectedRoute>} />
                     <Route path="products/:id" element={<ProtectedRoute permission="products.view"><ProductDetailPage /></ProtectedRoute>} />
                     <Route path="inventory" element={<ProtectedRoute permission="inventory.view"><StockInventoryPage defaultTab="products" /></ProtectedRoute>} />
+                    <Route path="racks" element={<ProtectedRoute permission="inventory.view"><StockInventoryPage defaultTab="racks" /></ProtectedRoute>} />
                     <Route path="categories" element={<ProtectedRoute permission="products.view"><StockInventoryPage defaultTab="categories" /></ProtectedRoute>} />
                     <Route path="expiry" element={<ProtectedRoute permission="inventory.view"><StockInventoryPage defaultTab="expiry" /></ProtectedRoute>} />
                     <Route path="suppliers" element={<ProtectedRoute permission="suppliers.view"><SuppliersPage /></ProtectedRoute>} />

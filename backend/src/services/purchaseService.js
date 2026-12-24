@@ -410,6 +410,38 @@ async function cancelPurchaseOrder(id, userId, ipAddress) {
   return updated;
 }
 
+async function deletePurchaseOrder(id, userId, ipAddress) {
+  const po = await prisma.purchaseOrder.findUnique({ where: { id: Number(id) } });
+  if (!po) throw new AppError('Purchase order not found.', 404);
+
+  // Only allow deletion of POs that haven't received goods yet
+  // TO_ORDER and DELIVERY_IN_PROGRESS can be deleted
+  // RECEIVED and VERIFIED cannot be deleted as stocks are already added to inventory
+  const deletableStatuses = ['TO_ORDER', 'DELIVERY_IN_PROGRESS'];
+  const currentTrackingStatus = po.trackingStatus || 'TO_ORDER';
+
+  if (!deletableStatuses.includes(currentTrackingStatus)) {
+    throw new AppError('Cannot delete a purchase order that has already received goods or been verified.', 400);
+  }
+
+  // Delete the purchase order and its items
+  await prisma.purchaseOrder.delete({
+    where: { id: po.id },
+  });
+
+  await createAuditLog({
+    userId,
+    action: 'DELETE',
+    module: 'PURCHASES',
+    entityType: 'PURCHASE_ORDER',
+    entityId: po.id,
+    summary: `Deleted PO ${po.poNumber}`,
+    ipAddress,
+  });
+
+  return { success: true, poNumber: po.poNumber };
+}
+
 async function createPurchaseReturn(data, userId, ipAddress) {
   return prisma.$transaction(async (tx) => {
     const supplier = await tx.supplier.findUnique({ where: { id: data.supplierId } });
@@ -508,8 +540,8 @@ async function updateTrackingStatus(poId, data, userId, ipAddress) {
     nextTracking === 'TO_ORDER'
       ? po.status === 'RECEIVED' ? 'RECEIVED' : 'DRAFT'
       : nextTracking === 'DELIVERY_IN_PROGRESS'
-      ? po.status === 'RECEIVED' ? 'RECEIVED' : 'APPROVED'
-      : po.status;
+        ? po.status === 'RECEIVED' ? 'RECEIVED' : 'APPROVED'
+        : po.status;
 
   const updated = await prisma.purchaseOrder.update({
     where: { id: po.id },
@@ -546,6 +578,7 @@ module.exports = {
   approvePurchaseOrder,
   receiveGoods,
   cancelPurchaseOrder,
+  deletePurchaseOrder,
   createPurchaseReturn,
   updateTrackingStatus,
 };

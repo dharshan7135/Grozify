@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sree Murugan Stores ERP — Complete Modules Guide</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --sub-bg: #f8fbf9;
+      --ink: #16201c;
+      --muted: #4f6159;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f1;
+      --border: #d9e3dd;
+      --badge-bg: #eef3f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 27px;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15.5px;
+    }
+    .stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .toolbar input {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    details.module-block {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    summary.module-header {
+      list-style: none;
+      cursor: pointer;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      user-select: none;
+    }
+    summary.module-header::-webkit-details-marker { display: none; }
+    summary.module-header:hover { background: #fbfdfc; }
+    .module-title-wrap {
+      flex: 1;
+    }
+    .module-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .module-title-row h2 {
+      margin: 0;
+      font-size: 19px;
+      color: var(--ink);
+    }
+    .module-desc {
+      margin: 6px 0 0;
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .route {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .chevron {
+      font-size: 14px;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+    }
+    details[open] > summary .chevron {
+      transform: rotate(180deg);
+    }
+    .module-body {
+      padding: 0 24px 24px;
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+    }
+    .sub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    details.sub-card {
+      background: var(--sub-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    summary.sub-header {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      user-select: none;
+    }
+    summary.sub-header::-webkit-details-marker { display: none; }
+    .sub-header h3 {
+      margin: 0;
+      font-size: 15.5px;
+      color: var(--ink);
+    }
+    .sub-summary-text {
+      margin: 3px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .sub-body {
+      padding: 0 16px 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .sub-route {
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      background: var(--badge-bg);
+      color: #33413b;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    ul {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    li { margin-bottom: 6px; }
+    .highlight {
+      margin-top: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Sree Murugan Stores ERP — Complete Modules &amp; Features Guide</h1>
+      <p>
+        Every <strong>Main Core Module</strong> is listed below as an expandable dropdown. Click any module to explore its <strong>Submodules / Tabs</strong>, plain-English explanations, and special features.
+      </p>
+      <div class="stack">
+        <span class="pill">Frontend: React + Vite (:5173)</span>
+        <span class="pill">Backend: Express Supabase-Only (:5000)</span>
+        <span class="pill">AI Service: FastAPI + Whisper (:8000)</span>
+        <span class="pill">Local LLM: Qwen 2.5 1.5B (:11435)</span>
+        <span class="pill">Database: Supabase</span>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <input id="searchBox" type="text" placeholder="Search modules, submodules, tabs, or features (e.g., Rack Map, Kanban, Storefront, Loyalty)..." />
+      <div class="btn-group">
+        <button type="button" onclick="toggleAll(true)">Expand All</button>
+        <button type="button" onclick="toggleAll(false)">Collapse All</button>
+      </div>
+    </div>
+
+    <!-- 1. Dashboard -->
+    <details class="module-block" open>
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>1. Dashboard</h2>
+            <span class="route">/dashboard</span>
+          </div>
+          <p class="module-desc">
+            Your daily store command center. As soon as you sign in, the Dashboard summarizes today's revenue, profit, pending orders, low-stock warnings, and expiring products so you know what needs attention immediately.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Live KPIs, Alerts &amp; Quick Shortcuts</h3>
+                <p class="sub-summary-text">Real-time store pulse combining sales, inventory, and supplier activity.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/dashboard</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Daily Revenue &amp; Profit Cards:</strong> Live gross sales, invoice count, and net profit snapshot for today and the current month.</li>
+                <li><strong>Actionable Stock &amp; Expiry Warnings:</strong> Highlights items that dropped below minimum stock or are nearing expiry so you can reorder or discount in time.</li>
+                <li><strong>One-Click Navigation:</strong> Direct shortcuts to start a POS bill, inspect low stock, review pending online orders, or open supplier tracking.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <!-- 2. Stock & Inventory -->
+    <details class="module-block">
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>2. Stock &amp; Inventory</h2>
+            <span class="route">/inventory</span>
+          </div>
+          <p class="module-desc">
+            Manages every product in Sree Murugan Stores—from pricing, barcodes, and bilingual English/Tamil names to physical 2D/3D rack locations, categories, and batch expiry dates.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Product Catalog &amp; Stock Ledger</h3>
+                <p class="sub-summary-text">Add products, update prices, and track every stock-in, stock-out, and damage adjustment.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/inventory · /products</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Complete Product Master:</strong> Stores English &amp; Tamil names (<code>nameTa</code>), SKU, barcode, purchase cost, selling price, MRP, GST tax rate, and minimum stock alert level.</li>
+                <li><strong>Stock Adjustments:</strong> Record Stock-In, Stock-Out, or Damage/Spoilage with reason notes and full audit history.</li>
+                <li><strong>Bulk &amp; Low-Stock Filtering:</strong> Instantly filter out-of-stock or low-stock items and export catalog sheets.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>2D &amp; 3D Rack Map</h3>
+                <p class="sub-summary-text">Visual store floorplan showing exact rack, shelf, and slot positions for every item.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/racks</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>2D Floorplan View:</strong> Bird's-eye store layout with clickable aisles and racks showing which products sit on each shelf.</li>
+                <li><strong>Interactive 3D Rack View:</strong> Rotate and inspect shelves in 3D to visualize stock placement and shelf capacity.</li>
+                <li><strong>Instant Product Locator:</strong> Search any product (or ask the SMS AI Assistant) to highlight its exact rack and shelf coordinates.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Categories, Brands &amp; Units</h3>
+                <p class="sub-summary-text">Keeps the catalog neatly organized for billing, reporting, and the customer storefront.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/categories</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Category &amp; Brand Management:</strong> Create, rename, or organize product categories and brands.</li>
+                <li><strong>Measurement Units:</strong> Standardized units such as <code>kg</code>, <code>g</code>, <code>L</code>, <code>ml</code>, <code>pkt</code>, and <code>pcs</code>.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Expiry Management</h3>
+                <p class="sub-summary-text">Prevents losses by tracking batch manufacturing and expiry dates.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/expiry</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Expiry Alert Windows:</strong> Automatically groups batches into Expired, Expiring in 7 Days, 15 Days, and 30 Days.</li>
+                <li><strong>Batch Clearance Actions:</strong> Quickly identify stock that needs clearance pricing or damage write-off.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <!-- 3. Supplier Management -->
+    <details class="module-block">
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>3. Supplier Management</h2>
+            <span class="route">/suppliers</span>
+          </div>
+          <p class="module-desc">
+            Handles your entire vendor and restocking lifecycle across four specialized tabs—from creating Purchase Orders and tracking deliveries on a Kanban board to viewing supplier-product flow diagrams and paying vendor balances.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Order Tracking Board (Kanban)</h3>
+                <p class="sub-summary-text">Drag-and-drop 4-stage Purchase Order board with instant updates, Clear, and Delete controls.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">Board Tab</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>4 Workflow Columns:</strong> <em>To Order</em> → <em>Delivery in Progress</em> → <em>Received</em> → <em>Verified</em>, with live value totals per column.</li>
+                <li><strong>Auto-Fill Low Stock:</strong> One click populates a new Purchase Order with low-stock items supplied by the chosen vendor.</li>
+                <li><strong>Verify &amp; Stock:</strong> Moving a PO to Verified adds received quantities directly into Stock &amp; Inventory batches.</li>
+                <li><strong>Clear &amp; Clear All (Verified Only):</strong> Clear individual Verified POs or click <em>Clear All</em> in the Verified header to tidy the board while keeping records in Order History.</li>
+                <li><strong>Safe Delete:</strong> Delete POs in <em>To Order</em>, <em>Delivery in Progress</em>, or unreceived <em>Received</em> stages (moves them to Order History as Deleted). Stock-added POs cannot be deleted.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Visual Tracking</h3>
+                <p class="sub-summary-text">Step-by-step visual journey bar and itemized delivery progress for every PO.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">Visual Tab</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Stage Stepper &amp; Progress Bars:</strong> Shows ordered vs. received units per item with smooth stage transitions.</li>
+                <li><strong>Full Controls:</strong> Supports <em>Clear</em>, <em>Clear All</em> on Verified POs, PDF download, and pre-stock <em>Delete</em>.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Suppliers Directory &amp; Flow Diagram</h3>
+                <p class="sub-summary-text">Switch between a structured vendor table and an interactive visual diagram of suppliers and their products.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">Suppliers Tab</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Dual View Toggle:</strong> Switch seamlessly between classic <em>Table View</em> and the interactive <em>Supplier–Product Flow Diagram</em>.</li>
+                <li><strong>Payable Ledger:</strong> Tracks total purchases, payments made, and outstanding balance per supplier.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Order History</h3>
+                <p class="sub-summary-text">Permanent archive of all completed, cleared, cancelled, and deleted Purchase Orders.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">History Tab · /purchases</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Filter by Stage or Deleted:</strong> Inspect any historical PO, view line items, and download Purchase Order PDFs.</li>
+                <li><strong>Permanent Delete (Deleted POs Only):</strong> Enables a permanent database delete button exclusively on POs marked <em>Deleted</em>.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <!-- 4. Billing -->
+    <details class="module-block">
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>4. Billing</h2>
+            <span class="route">/billing</span>
+          </div>
+          <p class="module-desc">
+            Your complete checkout and customer billing hub. Combines fast counter POS, online order invoicing, invoice history with rack-guided picking, and customer credit/loyalty management.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Offline Billing (POS)</h3>
+                <p class="sub-summary-text">High-speed retail counter billing with keyboard shortcuts and thermal receipts.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">POS Tab</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Keyboard-First Speed:</strong> Press <code>F2</code> to jump to barcode/product search and <code>F9</code> to complete the sale instantly.</li>
+                <li><strong>Flexible Payments:</strong> Supports Cash, UPI / QR, Card, Customer Credit (Udhaar), and Split payments.</li>
+                <li><strong>Live SMS AI Integration:</strong> When you ask the SMS AI to prepare a bill, items populate live in the POS cart for review and confirmation.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Online Order Billing</h3>
+                <p class="sub-summary-text">Process incoming Storefront and Terminal Kiosk orders from confirmation to delivery.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">Online Tab · /online-orders</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Stock Reservation:</strong> Accepting an order reserves stock immediately so counter sales cannot oversell it.</li>
+                <li><strong>Fulfillment Workflow:</strong> Move orders through Confirmed → Preparing → Ready for Pickup → Out for Delivery → Delivered &amp; Invoiced.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>All Bills, Invoices &amp; Picking Modal</h3>
+                <p class="sub-summary-text">Search past bills, reprint receipts, and guide staff to collect items from racks.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">Invoices Tab · /sales</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Invoice Search &amp; PDFs:</strong> Filter by invoice number, customer, or payment mode; print thermal receipts or download PDFs.</li>
+                <li><strong>Rack-Sorted Picking:</strong> Launches an interactive checklist sorted by store rack/shelf so staff can pack orders without backtracking.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Customers, Credit &amp; Loyalty</h3>
+                <p class="sub-summary-text">Manage customer profiles, udhaar/credit balances, and reward points.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/customers · /credit · /loyalty</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Customer CRM:</strong> Register customers with phone numbers, addresses, and credit limits.</li>
+                <li><strong>Credit Ledger (Udhaar):</strong> Track pending dues and record partial or full repayments.</li>
+                <li><strong>Loyalty Points:</strong> Automatically earn points on bills and redeem points for discounts.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <!-- 5. Retail Sales Entry -->
+    <details class="module-block">
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>5. Retail Sales Entry</h2>
+            <span class="route">/retail-sales</span>
+          </div>
+          <p class="module-desc">
+            A structured, spreadsheet-style GST billing screen built for detailed counter sales, wholesale orders, and B2B invoices requiring itemized tax and discount control.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Itemized GST Invoice Builder</h3>
+                <p class="sub-summary-text">Full control over unit price, tax slab, line discounts, and customer GST details.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/retail-sales</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Line-by-Line Editing:</strong> Adjust quantities, rates, discounts, and GST percentages before finalizing.</li>
+                <li><strong>Automatic Inventory Sync:</strong> Deducts sold quantities from inventory and posts the invoice to Sales History.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <!-- 6. Quotations -->
+    <details class="module-block">
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>6. Quotations</h2>
+            <span class="route">/quotations</span>
+          </div>
+          <p class="module-desc">
+            Prepare formal price estimates for wedding, festival, or wholesale customers without deducting stock until the customer confirms the purchase.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Price Estimates &amp; Bill Conversion</h3>
+                <p class="sub-summary-text">Create, share, and convert customer quotations into live invoices.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/quotations</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Non-Stock-Locking Quotes:</strong> Build multi-item estimates with validity dates and custom discounts.</li>
+                <li><strong>One-Click Conversion:</strong> Convert any approved quotation straight into a finalized bill.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <!-- 7. Customer Storefront -->
+    <details class="module-block">
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>7. Customer Storefront</h2>
+            <span class="route">/ · /terminal</span>
+          </div>
+          <p class="module-desc">
+            The public-facing online grocery shopping portal and in-store self-service kiosk for Sree Murugan Stores customers. Shoppers can browse live store stock, place delivery or pickup orders, and track their order status in real time.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Online Shopping Catalog &amp; Product Pages</h3>
+                <p class="sub-summary-text">Live inventory-backed storefront with category browsing, search, and bilingual product info.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/ · /store/product/:id</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Live Stock Availability:</strong> Only shows active products and real-time stock quantities from Supabase.</li>
+                <li><strong>Category Filters &amp; Search:</strong> Shoppers can filter by category, view MRP vs. store selling price, and inspect detailed product pages.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Customer Cart, Checkout &amp; Order Tracking</h3>
+                <p class="sub-summary-text">Seamless checkout with saved delivery addresses and live status updates.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/store/account</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Customer Sign-In &amp; Registration:</strong> Dedicated customer portal separate from staff ERP login.</li>
+                <li><strong>Delivery &amp; Pickup Checkout:</strong> Automatic delivery fee and free-delivery threshold calculation with saved addresses.</li>
+                <li><strong>Order Tracking &amp; Cancellation:</strong> Customers can track every stage (Pending → Confirmed → Out for Delivery → Delivered) or cancel before dispatch.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>In-Store Self-Service Terminal Kiosk</h3>
+                <p class="sub-summary-text">Touch-friendly kiosk mode for walk-in shoppers to place quick pickup orders inside the store.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/terminal</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Instant Kiosk Ordering:</strong> Walk-in customers browse, add items to cart, and submit an order directly to the Billing counter queue.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <!-- 8. Employees -->
+    <details class="module-block">
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>8. Employees</h2>
+            <span class="route">/employees</span>
+          </div>
+          <p class="module-desc">
+            Manage your store team, control who can access each module via role-based permissions, track daily attendance, and handle monthly payroll.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Staff Accounts &amp; Role Permissions (RBAC)</h3>
+                <p class="sub-summary-text">Granular permission control for Owners, Managers, Cashiers, and Inventory staff.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">Staff &amp; Roles</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Role-Based Security:</strong> Control access to POS, stock adjustments, PO approvals, financial reports, and SMS AI actions per role.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Attendance, Work Logs &amp; Payroll</h3>
+                <p class="sub-summary-text">Daily shift check-ins, task logs, and salary payout tracking.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">Attendance &amp; Payroll</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Attendance &amp; Work Logs:</strong> Record daily present/absent status and staff work notes.</li>
+                <li><strong>Payroll Management:</strong> Calculate and record monthly salaries, advances, and deductions.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <!-- 9. Expenses & Analytics -->
+    <details class="module-block">
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>9. Expenses &amp; Analytics</h2>
+            <span class="route">/expenses · /analytics</span>
+          </div>
+          <p class="module-desc">
+            Track every rupee spent running the store and compare revenue, cost of goods sold (COGS), and operating expenses to see true net profit.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Expense Tracker</h3>
+                <p class="sub-summary-text">Categorized daily operating expense logging.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/expenses</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Expense Categories:</strong> Log Rent, Electricity, Salaries, Transport, Maintenance, Packaging, and Other costs.</li>
+                <li><strong>Net Profit Integration:</strong> Automatically deducted from gross profit in analytics and SMS AI profit reports.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Analytics &amp; Profit Reports</h3>
+                <p class="sub-summary-text">Visual charts and financial summaries across days, weeks, and months.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/analytics</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Revenue vs. Profit Trends:</strong> Compare gross sales, COGS, gross margin %, and net profit over 1-day, 7-day, and 30-day windows.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <!-- 10. Notifications & Store Settings -->
+    <details class="module-block">
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>10. Notifications &amp; Store Settings</h2>
+            <span class="route">/notifications · /settings</span>
+          </div>
+          <p class="module-desc">
+            Stay on top of real-time store alerts and customize store identity, tax settings, invoice prefixes, and alert thresholds.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Notifications Center</h3>
+                <p class="sub-summary-text">Centralized feed of unread and recent operational alerts.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/notifications</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Live Alert Badges:</strong> Flags low stock, near-expiry batches, and new customer storefront orders with mark-as-read controls.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Store Settings</h3>
+                <p class="sub-summary-text">Storewide configuration for receipts, loyalty, and thresholds.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">/settings</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Store Profile &amp; Tax:</strong> Edit store name, tagline, address, phone, GSTIN, and invoice numbering prefix.</li>
+                <li><strong>Rules &amp; Thresholds:</strong> Configure default low-stock threshold, expiry alert days, delivery fee, and loyalty earn/redeem rates.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <!-- 11. SMS AI Assistant -->
+    <details class="module-block">
+      <summary class="module-header">
+        <div class="module-title-wrap">
+          <div class="module-title-row">
+            <h2>11. SMS AI Assistant</h2>
+            <span class="route">Floating Widget</span>
+          </div>
+          <p class="module-desc">
+            Your built-in, zero-cost, 100% local AI companion trained on the entire Sree Murugan Stores codebase. Speak or type in English, தமிழ், or Tanglish to navigate pages, query Supabase data, and perform ERP tasks safely.
+          </p>
+        </div>
+        <div class="header-right"><span class="chevron">▼</span></div>
+      </summary>
+      <div class="module-body">
+        <div class="sub-list">
+          <details class="sub-card" open>
+            <summary class="sub-header">
+              <div>
+                <h3>Voice Input with Replay &amp; Multilingual NLP</h3>
+                <p class="sub-summary-text">Hands-free voice ordering powered by local Whisper STT and Qwen 2.5 1.5B LLM.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">Whisper + Llama</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Audio Preview Before Sending:</strong> Record voice manually (no auto-cutoff), replay or remove the audio clip above the input box, then send when ready.</li>
+                <li><strong>Bilingual Support:</strong> Understands English, Tamil, and Tanglish product aliases and commands.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="sub-card">
+            <summary class="sub-header">
+              <div>
+                <h3>Live Step-by-Step Execution &amp; Confirmation Gate</h3>
+                <p class="sub-summary-text">Watch every action live (Astra-style) with full owner approval before saving changes.</p>
+              </div>
+              <div class="header-right"><span class="sub-route">Codebase RAG + Supabase</span><span class="chevron">▼</span></div>
+            </summary>
+            <div class="sub-body">
+              <ul>
+                <li><strong>Live Action Timeline &amp; Stop Button:</strong> Displays live navigation, database queries, and a Stop button to cancel in-flight requests.</li>
+                <li><strong>Model &amp; Credits Info:</strong> Transparently shows local open-source model status (₹0 / unlimited usage, no Docker required).</li>
+                <li><strong>Owner Confirmation Gate:</strong> Bills, POs, expenses, stock updates, and customer credit/loyalty edits always show a preview card requiring your Confirm click.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <footer>
+      Sree Murugan Stores ERP · Single-command startup via <code>npm run dev</code>
+    </footer>
+  </div>
+
+  <script>
+    function toggleAll(open) {
+      document.querySelectorAll('details.module-block, details.sub-card').forEach((el) => {
+        el.open = open;
+      });
+    }
+
+    document.getElementById('searchBox').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('details.module-block').forEach((mod) => {
+        const text = mod.textContent.toLowerCase();
+        const match = !q || text.includes(q);
+        mod.style.display = match ? '' : 'none';
+        if (q && match) {
+          mod.open = true;
+          mod.querySelectorAll('details.sub-card').forEach((sub) => {
+            const subMatch = sub.textContent.toLowerCase().includes(q);
+            sub.style.display = subMatch ? '' : 'none';
+            if (subMatch) sub.open = true;
+          });
+        } else if (!q) {
+          mod.querySelectorAll('details.sub-card').forEach((sub) => {
+            sub.style.display = '';
+          });
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -329,13 +329,13 @@ export function PurchasesPage() {
                   <label className="block text-[11px] mb-1">Qty</label>
                   <input
                     type="number"
-                    min="0.1"
-                    step="0.1"
+                    min="1"
+                    step="1"
                     value={line.orderedQty}
                     onChange={(e) =>
                       setPoForm((f) => ({
                         ...f,
-                        items: f.items.map((it, i) => (i === idx ? { ...it, orderedQty: e.target.value } : it)),
+                        items: f.items.map((it, i) => (i === idx ? { ...it, orderedQty: Math.round(Number(e.target.value)) } : it)),
                       }))
                     }
                     className="w-full rounded border px-2 py-1.5 text-xs font-mono-num"
@@ -432,12 +432,12 @@ export function PurchasesPage() {
                       type="number"
                       min="0"
                       max={item.remaining}
-                      step="0.1"
+                      step="1"
                       value={item.quantityReceived}
                       onChange={(e) =>
                         setReceiveForm((f) => ({
                           ...f,
-                          items: f.items.map((it, i) => (i === idx ? { ...it, quantityReceived: e.target.value } : it)),
+                          items: f.items.map((it, i) => (i === idx ? { ...it, quantityReceived: Math.round(Number(e.target.value)) } : it)),
                         }))
                       }
                       className="w-full rounded border px-2 py-1 text-xs font-mono-num"

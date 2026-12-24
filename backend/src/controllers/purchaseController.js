@@ -57,6 +57,15 @@ async function cancelOrder(req, res, next) {
   }
 }
 
+async function deleteOrder(req, res, next) {
+  try {
+    const data = await purchaseService.deletePurchaseOrder(req.params.id, req.user.id, req.ip);
+    return sendSuccess(res, data, 'Purchase order deleted');
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function updateTrackingStatus(req, res, next) {
   try {
     const data = await purchaseService.updateTrackingStatus(req.params.id, req.body, req.user.id, req.ip);
@@ -94,6 +103,7 @@ module.exports = {
   approveOrder,
   receiveGoods,
   cancelOrder,
+  deleteOrder,
   updateTrackingStatus,
   createReturn,
   downloadPoPdf,

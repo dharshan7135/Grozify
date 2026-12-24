@@ -32,3 +32,9 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 backend/backups/*
 !backend/backups/.gitkeep
+
+# Local AI & WhatsApp runtime files (kept locally, excluded from GitHub 100MB limit)
+ai-service/whisper-models/*.bin
+backend/.whatsapp-auth/
+**/__pycache__/
+.pytest_cache/

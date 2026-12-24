@@ -1,0 +1,2623 @@
+{
+  "backend/src/app.js": {
+    "hash": "186d18190894c76e11545fd5bdd57c9cef1ec7fbb31eeb7ae8e4f013e1676cab",
+    "area": "backend-app.js",
+    "module": "app.js",
+    "chunk_ids": [
+      "backend/src/app.js::L1-L46::0",
+      "backend/src/app.js::L39-L103::1",
+      "backend/src/app.js::L95-L104::2"
+    ]
+  },
+  "backend/src/config/db.js": {
+    "hash": "2c3b6908fedd5e899b954b792a3420b45d962f472ad6b7243926a49dd0ee5df0",
+    "area": "backend-config",
+    "module": "config",
+    "chunk_ids": [
+      "backend/src/config/db.js::L1-L15::0"
+    ]
+  },
+  "backend/src/config/env.js": {
+    "hash": "cf26bab27fb40942f7d5691954ba3b06c067cb8c6ab0fb1345da9c029affdebc",
+    "area": "backend-config",
+    "module": "config",
+    "chunk_ids": [
+      "backend/src/config/env.js::L1-L13::0"
+    ]
+  },
+  "backend/src/config/permissions.js": {
+    "hash": "bbcb7a4f240b173fea25b2f8bb61c72074eb56939abd63d5f624b79b67942a79",
+    "area": "backend-config",
+    "module": "config",
+    "chunk_ids": [
+      "backend/src/config/permissions.js::L1-L26::0",
+      "backend/src/config/permissions.js::L24-L50::1",
+      "backend/src/config/permissions.js::L44-L80::2",
+      "backend/src/config/permissions.js::L74-L95::3"
+    ]
+  },
+  "backend/src/controllers/analyticsController.js": {
+    "hash": "9643fb170bfa792a320a0fdbc4b6149588c4e7bc018ce27c64f6c04ccd02a022",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/analyticsController.js::L1-L25::0"
+    ]
+  },
+  "backend/src/controllers/authController.js": {
+    "hash": "499bf21be69747195455b5b63b37fb67b9b16b7b4fa3263e5aaeadf71b1aa143",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/authController.js::L1-L48::0"
+    ]
+  },
+  "backend/src/controllers/categoryController.js": {
+    "hash": "a7b7eabcdf686b4c438c36c3ef6280f3faec020dd58c57e09440798111749278",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/categoryController.js::L1-L69::0",
+      "backend/src/controllers/categoryController.js::L60-L75::1"
+    ]
+  },
+  "backend/src/controllers/customerController.js": {
+    "hash": "1d8aeb2eea45a1aab340bff790c2f4c92dedaa7e21aa60c799044203b04ac5e6",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/customerController.js::L1-L61::0",
+      "backend/src/controllers/customerController.js::L54-L85::1"
+    ]
+  },
+  "backend/src/controllers/employeeController.js": {
+    "hash": "bc23b8105a9c7ec5c80ace8bdda71b383f4297a991a160b57ae823192f7a1ed0",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/employeeController.js::L1-L70::0"
+    ]
+  },
+  "backend/src/controllers/expiryController.js": {
+    "hash": "eea5ccb7bbe9de6c33d4e96a3ca304077a71aa52ff2e2d51c87c28e2486dd263",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/expiryController.js::L1-L35::0"
+    ]
+  },
+  "backend/src/controllers/inventoryController.js": {
+    "hash": "db6637c9aa0d701ad3d3608279a6045a0caf5ff794dd3ef29329fa578f906d0d",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/inventoryController.js::L1-L65::0"
+    ]
+  },
+  "backend/src/controllers/orderController.js": {
+    "hash": "cf3b0c7d68ba7b31490ff3518a6dc96682bc85f7e2a548c95e7878f3e55cfcd6",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/orderController.js::L1-L64::0",
+      "backend/src/controllers/orderController.js::L56-L90::1"
+    ]
+  },
+  "backend/src/controllers/posController.js": {
+    "hash": "033640121bb8bbef420f3170fa3cfe74f243371f7f359d59c64010dc605b33c7",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/posController.js::L1-L63::0",
+      "backend/src/controllers/posController.js::L54-L70::1"
+    ]
+  },
+  "backend/src/controllers/productController.js": {
+    "hash": "01f108582a299e449422ddb210c6fb402e6cbb551ad67b8fddb7f21e4b9a08ac",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/productController.js::L1-L61::0",
+      "backend/src/controllers/productController.js::L58-L107::1"
+    ]
+  },
+  "backend/src/controllers/purchaseController.js": {
+    "hash": "d4e68985c072661d30ee02fd75e63cd910deed9ee82de641d26a4bcfcd55ce37",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/purchaseController.js::L1-L59::0",
+      "backend/src/controllers/purchaseController.js::L53-L110::1"
+    ]
+  },
+  "backend/src/controllers/supplierController.js": {
+    "hash": "0fb5224c17e37f1ab59a3de2090b486d1cc40b415d00d676f06e961659993e24",
+    "area": "backend-controllers",
+    "module": "controllers",
+    "chunk_ids": [
+      "backend/src/controllers/supplierController.js::L1-L59::0",
+      "backend/src/controllers/supplierController.js::L51-L75::1"
+    ]
+  },
+  "backend/src/middleware/auth.js": {
+    "hash": "4a152e4565cf36864adab5cfb887d7804a7f24e5cad4dff081c0f71aa04f68fa",
+    "area": "backend-middleware",
+    "module": "middleware",
+    "chunk_ids": [
+      "backend/src/middleware/auth.js::L1-L63::0",
+      "backend/src/middleware/auth.js::L55-L125::1",
+      "backend/src/middleware/auth.js::L115-L132::2"
+    ]
+  },
+  "backend/src/middleware/errorHandler.js": {
+    "hash": "603b85a5d5ba803fe21e02af93c53f690296f89c7d6adee5ef888e7915a0a3b9",
+    "area": "backend-middleware",
+    "module": "middleware",
+    "chunk_ids": [
+      "backend/src/middleware/errorHandler.js::L1-L38::0"
+    ]
+  },
+  "backend/src/middleware/validate.js": {
+    "hash": "fe135cea497a916a77170275aba10ca7b01a185eaae25ef720d29c8f475d07e6",
+    "area": "backend-middleware",
+    "module": "middleware",
+    "chunk_ids": [
+      "backend/src/middleware/validate.js::L1-L18::0"
+    ]
+  },
+  "backend/src/netlify.js": {
+    "hash": "5bcd2c3cbaade47890f1c4958efcfb0c3de8de7292ad68a9d27716c4413e8e23",
+    "area": "backend-netlify.js",
+    "module": "netlify.js",
+    "chunk_ids": [
+      "backend/src/netlify.js::L1-L25::0"
+    ]
+  },
+  "backend/src/prisma/schema.prisma": {
+    "hash": "ed38eb3c8e9064b5f9ab9bfdf760c6e67f23c71500f71f8ac0f9b15203d9d4a4",
+    "area": "backend-prisma",
+    "module": "prisma",
+    "chunk_ids": [
+      "backend/src/prisma/schema.prisma::L1-L62::0",
+      "backend/src/prisma/schema.prisma::L56-L111::1",
+      "backend/src/prisma/schema.prisma::L102-L162::2",
+      "backend/src/prisma/schema.prisma::L157-L205::3",
+      "backend/src/prisma/schema.prisma::L201-L238::4",
+      "backend/src/prisma/schema.prisma::L237-L286::5",
+      "backend/src/prisma/schema.prisma::L277-L325::6",
+      "backend/src/prisma/schema.prisma::L320-L364::7",
+      "backend/src/prisma/schema.prisma::L360-L403::8",
+      "backend/src/prisma/schema.prisma::L400-L447::9",
+      "backend/src/prisma/schema.prisma::L440-L496::10",
+      "backend/src/prisma/schema.prisma::L487-L533::11",
+      "backend/src/prisma/schema.prisma::L530-L569::12",
+      "backend/src/prisma/schema.prisma::L566-L617::13",
+      "backend/src/prisma/schema.prisma::L606-L663::14",
+      "backend/src/prisma/schema.prisma::L656-L694::15",
+      "backend/src/prisma/schema.prisma::L689-L742::16",
+      "backend/src/prisma/schema.prisma::L733-L783::17",
+      "backend/src/prisma/schema.prisma::L781-L806::18"
+    ]
+  },
+  "backend/src/prisma/seed.js": {
+    "hash": "242d74f7776e222bd290ac29f89929fa084ef0067236045d4a88a721d58a149e",
+    "area": "backend-prisma",
+    "module": "prisma",
+    "chunk_ids": [
+      "backend/src/prisma/seed.js::L1-L17::0"
+    ]
+  },
+  "backend/src/routes/analyticsRoutes.js": {
+    "hash": "60305d77395c5421a2964888161a31a084b141df46c930cab94f8edc8cec248f",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/analyticsRoutes.js::L1-L12::0"
+    ]
+  },
+  "backend/src/routes/authRoutes.js": {
+    "hash": "12a22e109aa3a541ba1406804b7ed4accf810c15434617340d66920b5c8b5bd5",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/authRoutes.js::L1-L14::0"
+    ]
+  },
+  "backend/src/routes/categoryRoutes.js": {
+    "hash": "0e05375821a72d51d2850f2f4af8b4162bd9a2ba65a5375271855782f88fcdf5",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/categoryRoutes.js::L1-L20::0"
+    ]
+  },
+  "backend/src/routes/customerRoutes.js": {
+    "hash": "8168eef7fa71ba9959b4f5c76bacb17250f280cf6e56dd56db46646c0c325e94",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/customerRoutes.js::L1-L27::0"
+    ]
+  },
+  "backend/src/routes/employeeRoutes.js": {
+    "hash": "25d74a65833fb59177bcc6f7ea467505d9640aa4dc0e8c739b4e442d8076881d",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/employeeRoutes.js::L1-L29::0"
+    ]
+  },
+  "backend/src/routes/expenseRoutes.js": {
+    "hash": "e8e39dbb46713224aaeaee32bbd09aa624a4acac1caca6421fa1f13d337d1861",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/expenseRoutes.js::L1-L49::0",
+      "backend/src/routes/expenseRoutes.js::L42-L62::1"
+    ]
+  },
+  "backend/src/routes/expiryRoutes.js": {
+    "hash": "8759a1aff790f546e0e40a9b5ebda16a1911569c85a2b0f051bc470a8f68a3d9",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/expiryRoutes.js::L1-L15::0"
+    ]
+  },
+  "backend/src/routes/inventoryRoutes.js": {
+    "hash": "27b4f9afabe6432687573be22b173bd2f6fd46ea11326802eba17eba724a51d7",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/inventoryRoutes.js::L1-L22::0"
+    ]
+  },
+  "backend/src/routes/notificationRoutes.js": {
+    "hash": "5e8c3c406ae13e84cd94d5943ae3ca1d444fa8ac011d633db49cd9eef904a9ee",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/notificationRoutes.js::L1-L49::0",
+      "backend/src/routes/notificationRoutes.js::L48-L85::1",
+      "backend/src/routes/notificationRoutes.js::L83-L128::2",
+      "backend/src/routes/notificationRoutes.js::L120-L171::3",
+      "backend/src/routes/notificationRoutes.js::L163-L204::4"
+    ]
+  },
+  "backend/src/routes/onlineOrderRoutes.js": {
+    "hash": "8abff0cf817079057e8a030eb9dc842a093099acab5187620b8a5dae6e527c68",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/onlineOrderRoutes.js::L1-L14::0"
+    ]
+  },
+  "backend/src/routes/posRoutes.js": {
+    "hash": "4a2b3278052deb37b0274ea743ceceea245c34ae84e5693ba0bb16d0cced471c",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/posRoutes.js::L1-L18::0"
+    ]
+  },
+  "backend/src/routes/productRoutes.js": {
+    "hash": "d8c4cbd3812599198923314eba140776e8f016f82b62660b5805e6348102f68f",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/productRoutes.js::L1-L22::0"
+    ]
+  },
+  "backend/src/routes/purchaseRoutes.js": {
+    "hash": "89e05dc7a8abcc0b9c64ea5df22ac76ac568a656a0f140f1b70a578a1930350d",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/purchaseRoutes.js::L1-L27::0"
+    ]
+  },
+  "backend/src/routes/settingsRoutes.js": {
+    "hash": "3295839c4b57642fb1bbb3b17d09b8fe7d628dcfdc76712af4cfd68ee79b473c",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/settingsRoutes.js::L1-L57::0",
+      "backend/src/routes/settingsRoutes.js::L51-L67::1"
+    ]
+  },
+  "backend/src/routes/storefrontRoutes.js": {
+    "hash": "ad7b9eb36f2f49089f93520755a5a2ce8dd8fc95af426afd55d9bdb5a437f117",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/storefrontRoutes.js::L1-L23::0"
+    ]
+  },
+  "backend/src/routes/supplierRoutes.js": {
+    "hash": "e03f133c0ef3bec0b2005891944c1873ceb9102fd58ff6e62d7b77dd0e4ab7ee",
+    "area": "backend-routes",
+    "module": "routes",
+    "chunk_ids": [
+      "backend/src/routes/supplierRoutes.js::L1-L19::0"
+    ]
+  },
+  "backend/src/server.js": {
+    "hash": "a845486c5eaa7c3ea620e48a1c9a926dbfbc33dfd90cafb5b3d70c31ac5cd9c6",
+    "area": "backend-server.js",
+    "module": "server.js",
+    "chunk_ids": [
+      "backend/src/server.js::L1-L17::0"
+    ]
+  },
+  "backend/src/services/analyticsService.js": {
+    "hash": "570e107705241f18af7b482cd916f6ef80218a032604ae741ceef058797a8f13",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/analyticsService.js::L1-L62::0",
+      "backend/src/services/analyticsService.js::L55-L115::1",
+      "backend/src/services/analyticsService.js::L110-L157::2",
+      "backend/src/services/analyticsService.js::L153-L207::3",
+      "backend/src/services/analyticsService.js::L199-L261::4",
+      "backend/src/services/analyticsService.js::L255-L294::5",
+      "backend/src/services/analyticsService.js::L290-L344::6",
+      "backend/src/services/analyticsService.js::L338-L381::7",
+      "backend/src/services/analyticsService.js::L376-L418::8",
+      "backend/src/services/analyticsService.js::L413-L465::9",
+      "backend/src/services/analyticsService.js::L460-L510::10",
+      "backend/src/services/analyticsService.js::L499-L551::11",
+      "backend/src/services/analyticsService.js::L547-L595::12",
+      "backend/src/services/analyticsService.js::L591-L625::13",
+      "backend/src/services/analyticsService.js::L622-L666::14",
+      "backend/src/services/analyticsService.js::L662-L709::15",
+      "backend/src/services/analyticsService.js::L706-L720::16"
+    ]
+  },
+  "backend/src/services/auditService.js": {
+    "hash": "9a1be6fc0d3c5b20f47c286037293df6db68d4cbe02c5769e050e484790ffbb0",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/auditService.js::L1-L23::0"
+    ]
+  },
+  "backend/src/services/authService.js": {
+    "hash": "e86372c5ec5acb6fa344bff4bf864b9cabff12e7738a1bb2a9a61147792f96d4",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/authService.js::L1-L67::0",
+      "backend/src/services/authService.js::L57-L138::1"
+    ]
+  },
+  "backend/src/services/categoryService.js": {
+    "hash": "7d4b4ebef8d886aaf9dae6d6312d5a47f23c68671130d2cc36845e1fbf8db30a",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/categoryService.js::L1-L56::0",
+      "backend/src/services/categoryService.js::L50-L112::1",
+      "backend/src/services/categoryService.js::L107-L168::2"
+    ]
+  },
+  "backend/src/services/customerService.js": {
+    "hash": "da272861af8a0af3b6337ddbdb72d47db1abc4d8ce69f3b64c8b8a679baf72d1",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/customerService.js::L1-L46::0",
+      "backend/src/services/customerService.js::L42-L94::1",
+      "backend/src/services/customerService.js::L89-L149::2",
+      "backend/src/services/customerService.js::L141-L195::3",
+      "backend/src/services/customerService.js::L187-L244::4",
+      "backend/src/services/customerService.js::L239-L293::5",
+      "backend/src/services/customerService.js::L283-L346::6",
+      "backend/src/services/customerService.js::L338-L393::7",
+      "backend/src/services/customerService.js::L388-L435::8",
+      "backend/src/services/customerService.js::L432-L483::9"
+    ]
+  },
+  "backend/src/services/employeeService.js": {
+    "hash": "2b78b9c8c32850f7d6d4fe5282c1bafe8906cd2938566b6ef9f6aa034214b1d7",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/employeeService.js::L1-L56::0",
+      "backend/src/services/employeeService.js::L52-L113::1",
+      "backend/src/services/employeeService.js::L106-L170::2",
+      "backend/src/services/employeeService.js::L168-L221::3"
+    ]
+  },
+  "backend/src/services/expiryService.js": {
+    "hash": "68f596d8b14fcf30118413c37e4466e1534a3594fdc41dbf03bc1c00c8c58d17",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/expiryService.js::L1-L52::0",
+      "backend/src/services/expiryService.js::L44-L108::1",
+      "backend/src/services/expiryService.js::L102-L151::2",
+      "backend/src/services/expiryService.js::L145-L177::3"
+    ]
+  },
+  "backend/src/services/inventoryService.js": {
+    "hash": "28b36a6bb63e366cc99d27a5a92872f64a6c766ee483965321da4b1cbcad0851",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/inventoryService.js::L1-L59::0",
+      "backend/src/services/inventoryService.js::L53-L119::1",
+      "backend/src/services/inventoryService.js::L110-L171::2",
+      "backend/src/services/inventoryService.js::L163-L221::3",
+      "backend/src/services/inventoryService.js::L217-L271::4",
+      "backend/src/services/inventoryService.js::L265-L307::5",
+      "backend/src/services/inventoryService.js::L304-L356::6",
+      "backend/src/services/inventoryService.js::L354-L410::7",
+      "backend/src/services/inventoryService.js::L400-L458::8",
+      "backend/src/services/inventoryService.js::L453-L507::9",
+      "backend/src/services/inventoryService.js::L502-L555::10",
+      "backend/src/services/inventoryService.js::L550-L599::11",
+      "backend/src/services/inventoryService.js::L594-L661::12",
+      "backend/src/services/inventoryService.js::L649-L663::13"
+    ]
+  },
+  "backend/src/services/notificationService.js": {
+    "hash": "5ab2758faa2a03230218f00ba8760a752b5176cf3b188d3c7d1841d5767e4566",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/notificationService.js::L1-L56::0",
+      "backend/src/services/notificationService.js::L47-L107::1"
+    ]
+  },
+  "backend/src/services/orderService.js": {
+    "hash": "55f2ff86182478c3c114dc184ebdc9e7629d615ac591effc7299864ed7c9e957",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/orderService.js::L1-L49::0",
+      "backend/src/services/orderService.js::L44-L103::1",
+      "backend/src/services/orderService.js::L95-L149::2",
+      "backend/src/services/orderService.js::L144-L199::3",
+      "backend/src/services/orderService.js::L196-L247::4",
+      "backend/src/services/orderService.js::L241-L298::5",
+      "backend/src/services/orderService.js::L291-L340::6",
+      "backend/src/services/orderService.js::L337-L383::7",
+      "backend/src/services/orderService.js::L382-L435::8",
+      "backend/src/services/orderService.js::L431-L485::9",
+      "backend/src/services/orderService.js::L478-L535::10",
+      "backend/src/services/orderService.js::L531-L575::11",
+      "backend/src/services/orderService.js::L571-L611::12",
+      "backend/src/services/orderService.js::L606-L650::13",
+      "backend/src/services/orderService.js::L647-L689::14",
+      "backend/src/services/orderService.js::L683-L736::15",
+      "backend/src/services/orderService.js::L727-L777::16",
+      "backend/src/services/orderService.js::L773-L828::17",
+      "backend/src/services/orderService.js::L814-L834::18"
+    ]
+  },
+  "backend/src/services/posService.js": {
+    "hash": "a5e0a17fc920569cd230bc44e38aadd19082f0ba0370072d077ccda7bd9981ab",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/posService.js::L1-L46::0",
+      "backend/src/services/posService.js::L35-L87::1",
+      "backend/src/services/posService.js::L83-L127::2",
+      "backend/src/services/posService.js::L122-L166::3",
+      "backend/src/services/posService.js::L162-L209::4",
+      "backend/src/services/posService.js::L207-L260::5",
+      "backend/src/services/posService.js::L255-L305::6",
+      "backend/src/services/posService.js::L301-L364::7",
+      "backend/src/services/posService.js::L358-L416::8",
+      "backend/src/services/posService.js::L410-L457::9",
+      "backend/src/services/posService.js::L452-L513::10",
+      "backend/src/services/posService.js::L501-L556::11",
+      "backend/src/services/posService.js::L552-L600::12",
+      "backend/src/services/posService.js::L596-L647::13",
+      "backend/src/services/posService.js::L641-L678::14"
+    ]
+  },
+  "backend/src/services/productService.js": {
+    "hash": "e6cd848961e407c5ed125a790e8662dafb88ad49ab0f911e2e88d98d809fb38c",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/productService.js::L1-L58::0",
+      "backend/src/services/productService.js::L50-L101::1",
+      "backend/src/services/productService.js::L98-L151::2",
+      "backend/src/services/productService.js::L143-L203::3",
+      "backend/src/services/productService.js::L195-L243::4",
+      "backend/src/services/productService.js::L239-L298::5",
+      "backend/src/services/productService.js::L289-L337::6",
+      "backend/src/services/productService.js::L331-L377::7",
+      "backend/src/services/productService.js::L372-L427::8",
+      "backend/src/services/productService.js::L423-L478::9",
+      "backend/src/services/productService.js::L472-L537::10",
+      "backend/src/services/productService.js::L529-L576::11",
+      "backend/src/services/productService.js::L574-L636::12",
+      "backend/src/services/productService.js::L623-L679::13"
+    ]
+  },
+  "backend/src/services/purchaseService.js": {
+    "hash": "fea3b0c344cca591739ecb3ecee1c3acebe82c037ade04e6a0535d9835de8fb8",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/purchaseService.js::L1-L46::0",
+      "backend/src/services/purchaseService.js::L37-L90::1",
+      "backend/src/services/purchaseService.js::L85-L145::2",
+      "backend/src/services/purchaseService.js::L135-L203::3",
+      "backend/src/services/purchaseService.js::L196-L238::4",
+      "backend/src/services/purchaseService.js::L233-L281::5",
+      "backend/src/services/purchaseService.js::L272-L336::6",
+      "backend/src/services/purchaseService.js::L328-L389::7",
+      "backend/src/services/purchaseService.js::L379-L437::8",
+      "backend/src/services/purchaseService.js::L428-L490::9",
+      "backend/src/services/purchaseService.js::L482-L534::10",
+      "backend/src/services/purchaseService.js::L527-L584::11"
+    ]
+  },
+  "backend/src/services/settingsService.js": {
+    "hash": "c27b2862537aaad32414516102e9cf5eb66c18a67a1fbc506bbeabe8d4cba8ab",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/settingsService.js::L1-L31::0",
+      "backend/src/services/settingsService.js::L30-L64::1",
+      "backend/src/services/settingsService.js::L59-L105::2",
+      "backend/src/services/settingsService.js::L102-L149::3"
+    ]
+  },
+  "backend/src/services/supplierService.js": {
+    "hash": "45bf07e6521f44cf5f8002dc4c992fec776f2e82a9105ef0ebd8d29744cb89e5",
+    "area": "backend-services",
+    "module": "services",
+    "chunk_ids": [
+      "backend/src/services/supplierService.js::L1-L53::0",
+      "backend/src/services/supplierService.js::L49-L94::1",
+      "backend/src/services/supplierService.js::L90-L145::2",
+      "backend/src/services/supplierService.js::L139-L201::3",
+      "backend/src/services/supplierService.js::L195-L245::4",
+      "backend/src/services/supplierService.js::L240-L302::5",
+      "backend/src/services/supplierService.js::L297-L341::6",
+      "backend/src/services/supplierService.js::L333-L395::7",
+      "backend/src/services/supplierService.js::L390-L453::8"
+    ]
+  },
+  "backend/src/supabase/authCrypto.js": {
+    "hash": "e49c21a1acc59870c1cc946067fa4d42b7c21b40194a939eb973874b1ac4b0a8",
+    "area": "backend-supabase",
+    "module": "supabase",
+    "chunk_ids": [
+      "backend/src/supabase/authCrypto.js::L1-L50::0",
+      "backend/src/supabase/authCrypto.js::L45-L74::1"
+    ]
+  },
+  "backend/src/supabase/pickingService.js": {
+    "hash": "21185ff76d8ac8213f0ab605b83c8fb4d7e2c233da5d1f0504381dc36f188455",
+    "area": "backend-supabase",
+    "module": "supabase",
+    "chunk_ids": [
+      "backend/src/supabase/pickingService.js::L1-L47::0",
+      "backend/src/supabase/pickingService.js::L41-L88::1",
+      "backend/src/supabase/pickingService.js::L82-L133::2",
+      "backend/src/supabase/pickingService.js::L127-L168::3",
+      "backend/src/supabase/pickingService.js::L165-L181::4"
+    ]
+  },
+  "backend/src/supabase/smsGateway.js": {
+    "hash": "42f699684f97141fb7eae41189133c219b6d64adb18f0e5030cca01e055ff9d9",
+    "area": "backend-supabase",
+    "module": "supabase",
+    "chunk_ids": [
+      "backend/src/supabase/smsGateway.js::L1-L58::0",
+      "backend/src/supabase/smsGateway.js::L53-L104::1",
+      "backend/src/supabase/smsGateway.js::L99-L150::2",
+      "backend/src/supabase/smsGateway.js::L145-L199::3",
+      "backend/src/supabase/smsGateway.js::L193-L247::4",
+      "backend/src/supabase/smsGateway.js::L238-L284::5",
+      "backend/src/supabase/smsGateway.js::L280-L345::6",
+      "backend/src/supabase/smsGateway.js::L341-L389::7",
+      "backend/src/supabase/smsGateway.js::L384-L441::8",
+      "backend/src/supabase/smsGateway.js::L435-L488::9",
+      "backend/src/supabase/smsGateway.js::L484-L534::10",
+      "backend/src/supabase/smsGateway.js::L530-L588::11",
+      "backend/src/supabase/smsGateway.js::L580-L640::12",
+      "backend/src/supabase/smsGateway.js::L638-L668::13",
+      "backend/src/supabase/smsGateway.js::L665-L711::14",
+      "backend/src/supabase/smsGateway.js::L709-L751::15",
+      "backend/src/supabase/smsGateway.js::L747-L779::16",
+      "backend/src/supabase/smsGateway.js::L777-L810::17",
+      "backend/src/supabase/smsGateway.js::L805-L833::18",
+      "backend/src/supabase/smsGateway.js::L829-L872::19",
+      "backend/src/supabase/smsGateway.js::L869-L907::20",
+      "backend/src/supabase/smsGateway.js::L904-L967::21",
+      "backend/src/supabase/smsGateway.js::L954-L1014::22",
+      "backend/src/supabase/smsGateway.js::L1007-L1059::23",
+      "backend/src/supabase/smsGateway.js::L1053-L1112::24",
+      "backend/src/supabase/smsGateway.js::L1104-L1159::25",
+      "backend/src/supabase/smsGateway.js::L1152-L1211::26"
+    ]
+  },
+  "backend/src/supabase/supabaseApi.js": {
+    "hash": "56c999de635c1b6bfa1ee7f40694b7aed3e3756508d206bf701f1cf9b296821a",
+    "area": "backend-supabase",
+    "module": "supabase",
+    "chunk_ids": [
+      "backend/src/supabase/supabaseApi.js::L1-L41::0",
+      "backend/src/supabase/supabaseApi.js::L36-L90::1",
+      "backend/src/supabase/supabaseApi.js::L84-L127::2",
+      "backend/src/supabase/supabaseApi.js::L125-L169::3",
+      "backend/src/supabase/supabaseApi.js::L165-L200::4",
+      "backend/src/supabase/supabaseApi.js::L198-L233::5",
+      "backend/src/supabase/supabaseApi.js::L231-L263::6",
+      "backend/src/supabase/supabaseApi.js::L261-L299::7",
+      "backend/src/supabase/supabaseApi.js::L291-L335::8",
+      "backend/src/supabase/supabaseApi.js::L330-L366::9",
+      "backend/src/supabase/supabaseApi.js::L364-L404::10",
+      "backend/src/supabase/supabaseApi.js::L397-L446::11",
+      "backend/src/supabase/supabaseApi.js::L439-L488::12",
+      "backend/src/supabase/supabaseApi.js::L486-L522::13",
+      "backend/src/supabase/supabaseApi.js::L520-L548::14",
+      "backend/src/supabase/supabaseApi.js::L545-L586::15",
+      "backend/src/supabase/supabaseApi.js::L584-L624::16",
+      "backend/src/supabase/supabaseApi.js::L615-L670::17",
+      "backend/src/supabase/supabaseApi.js::L663-L714::18",
+      "backend/src/supabase/supabaseApi.js::L709-L745::19",
+      "backend/src/supabase/supabaseApi.js::L742-L780::20",
+      "backend/src/supabase/supabaseApi.js::L775-L815::21",
+      "backend/src/supabase/supabaseApi.js::L810-L850::22",
+      "backend/src/supabase/supabaseApi.js::L845-L886::23",
+      "backend/src/supabase/supabaseApi.js::L882-L929::24",
+      "backend/src/supabase/supabaseApi.js::L926-L970::25",
+      "backend/src/supabase/supabaseApi.js::L965-L1020::26",
+      "backend/src/supabase/supabaseApi.js::L1015-L1058::27",
+      "backend/src/supabase/supabaseApi.js::L1053-L1088::28",
+      "backend/src/supabase/supabaseApi.js::L1084-L1123::29",
+      "backend/src/supabase/supabaseApi.js::L1118-L1154::30",
+      "backend/src/supabase/supabaseApi.js::L1152-L1188::31",
+      "backend/src/supabase/supabaseApi.js::L1184-L1222::32",
+      "backend/src/supabase/supabaseApi.js::L1217-L1258::33",
+      "backend/src/supabase/supabaseApi.js::L1255-L1292::34",
+      "backend/src/supabase/supabaseApi.js::L1288-L1329::35",
+      "backend/src/supabase/supabaseApi.js::L1324-L1359::36",
+      "backend/src/supabase/supabaseApi.js::L1355-L1398::37",
+      "backend/src/supabase/supabaseApi.js::L1391-L1424::38"
+    ]
+  },
+  "backend/src/supabase/supabaseDb.js": {
+    "hash": "c2adce6374c1b59948133f2bb83a10eab36119340deb344c02211b8feeedc449",
+    "area": "backend-supabase",
+    "module": "supabase",
+    "chunk_ids": [
+      "backend/src/supabase/supabaseDb.js::L1-L27::0",
+      "backend/src/supabase/supabaseDb.js::L25-L57::1",
+      "backend/src/supabase/supabaseDb.js::L48-L101::2",
+      "backend/src/supabase/supabaseDb.js::L94-L153::3",
+      "backend/src/supabase/supabaseDb.js::L150-L189::4",
+      "backend/src/supabase/supabaseDb.js::L185-L219::5",
+      "backend/src/supabase/supabaseDb.js::L210-L262::6",
+      "backend/src/supabase/supabaseDb.js::L260-L299::7",
+      "backend/src/supabase/supabaseDb.js::L295-L329::8",
+      "backend/src/supabase/supabaseDb.js::L325-L360::9",
+      "backend/src/supabase/supabaseDb.js::L354-L392::10",
+      "backend/src/supabase/supabaseDb.js::L390-L425::11",
+      "backend/src/supabase/supabaseDb.js::L421-L446::12",
+      "backend/src/supabase/supabaseDb.js::L445-L462::13"
+    ]
+  },
+  "backend/src/utils/apiResponse.js": {
+    "hash": "4234ca6c0b17e5f08da48cfd434e074eb002e924869fd8885948b3a36fff6be2",
+    "area": "backend-utils",
+    "module": "utils",
+    "chunk_ids": [
+      "backend/src/utils/apiResponse.js::L1-L27::0"
+    ]
+  },
+  "backend/src/utils/AppError.js": {
+    "hash": "3c16562e581d6640ca6c1b58b5cc802da1f28c12e1b8e057dc9cbefcec6760cb",
+    "area": "backend-utils",
+    "module": "utils",
+    "chunk_ids": [
+      "backend/src/utils/AppError.js::L1-L11::0"
+    ]
+  },
+  "backend/src/utils/formatters.js": {
+    "hash": "cef76d315ce2aa939332261a9fe9d94d1734c86d936877c35ba649bdf8b58a81",
+    "area": "backend-utils",
+    "module": "utils",
+    "chunk_ids": [
+      "backend/src/utils/formatters.js::L1-L44::0"
+    ]
+  },
+  "backend/src/utils/pagination.js": {
+    "hash": "19557c60ea53935f44ebef9fb99ddb8b8c2a3a3ac73c24af52c3b7cd4fbb913a",
+    "area": "backend-utils",
+    "module": "utils",
+    "chunk_ids": [
+      "backend/src/utils/pagination.js::L1-L24::0"
+    ]
+  },
+  "backend/src/utils/pdfGenerator.js": {
+    "hash": "5ffe2178101854f765466176187fb8b04d0b9210c84b431895e84dd8bbc3f70e",
+    "area": "backend-utils",
+    "module": "utils",
+    "chunk_ids": [
+      "backend/src/utils/pdfGenerator.js::L1-L41::0",
+      "backend/src/utils/pdfGenerator.js::L34-L76::1",
+      "backend/src/utils/pdfGenerator.js::L71-L115::2",
+      "backend/src/utils/pdfGenerator.js::L112-L148::3",
+      "backend/src/utils/pdfGenerator.js::L145-L180::4"
+    ]
+  },
+  "backend/src/validators/authValidator.js": {
+    "hash": "bc9b6f8310a9f223d4be85ed3ff181418c623573bd4a9f798afcb06a8c30e470",
+    "area": "backend-validators",
+    "module": "validators",
+    "chunk_ids": [
+      "backend/src/validators/authValidator.js::L1-L16::0"
+    ]
+  },
+  "backend/src/validators/catalogValidator.js": {
+    "hash": "0db77cdc2f134fefef6a34d43855427cb5b6cfba8a8901fceb8804685bc24a82",
+    "area": "backend-validators",
+    "module": "validators",
+    "chunk_ids": [
+      "backend/src/validators/catalogValidator.js::L1-L38::0",
+      "backend/src/validators/catalogValidator.js::L33-L66::1"
+    ]
+  },
+  "backend/src/validators/customerValidator.js": {
+    "hash": "8be263475eba4da4c1be39a84b494bf686975c889bb8052ea45975ae324ef8b7",
+    "area": "backend-validators",
+    "module": "validators",
+    "chunk_ids": [
+      "backend/src/validators/customerValidator.js::L1-L40::0"
+    ]
+  },
+  "backend/src/validators/inventoryValidator.js": {
+    "hash": "f283da60fbf51dace5d70fc5e43aa710f213be8e53dcc43f4ee5b755a8e8ea72",
+    "area": "backend-validators",
+    "module": "validators",
+    "chunk_ids": [
+      "backend/src/validators/inventoryValidator.js::L1-L43::0"
+    ]
+  },
+  "backend/src/validators/orderValidator.js": {
+    "hash": "b93cfa523b60103f6d4ee4705f835f6cb262aca809e550340e767e89eda221f6",
+    "area": "backend-validators",
+    "module": "validators",
+    "chunk_ids": [
+      "backend/src/validators/orderValidator.js::L1-L59::0",
+      "backend/src/validators/orderValidator.js::L51-L62::1"
+    ]
+  },
+  "backend/src/validators/posValidator.js": {
+    "hash": "6351c36d81d056b9976f078adcaa007d50550be1b1384d23c58d7ac2fb434ba7",
+    "area": "backend-validators",
+    "module": "validators",
+    "chunk_ids": [
+      "backend/src/validators/posValidator.js::L1-L53::0",
+      "backend/src/validators/posValidator.js::L45-L56::1"
+    ]
+  },
+  "backend/src/validators/purchaseValidator.js": {
+    "hash": "72128f3d069368f11320cff6382354a1e45490d73a7633e41375222290ea71c7",
+    "area": "backend-validators",
+    "module": "validators",
+    "chunk_ids": [
+      "backend/src/validators/purchaseValidator.js::L1-L40::0",
+      "backend/src/validators/purchaseValidator.js::L36-L82::1",
+      "backend/src/validators/purchaseValidator.js::L76-L97::2"
+    ]
+  },
+  "docs/API.md": {
+    "hash": "ef6e3033ac5ca43a9af7230dce49ad748e05b95ad97bc4b4c52c097a98b8ef5b",
+    "area": "docs",
+    "module": "docs",
+    "chunk_ids": [
+      "docs/API.md::L1-L38::0",
+      "docs/API.md::L36-L65::1",
+      "docs/API.md::L61-L77::2"
+    ]
+  },
+  "docs/Bill Agent.md": {
+    "hash": "06684775daacee0fab5440c92fa67d78b66433e33a9b41878c0ea8ed9360da5e",
+    "area": "docs",
+    "module": "docs",
+    "chunk_ids": [
+      "docs/Bill Agent.md::L1-L55::0",
+      "docs/Bill Agent.md::L46-L120::1",
+      "docs/Bill Agent.md::L110-L163::2",
+      "docs/Bill Agent.md::L160-L193::3"
+    ]
+  },
+  "docs/DEVELOPMENT_STATUS.md": {
+    "hash": "8e396a69c363b1f5f6a890c782b949edcc357c62667c1bfdabc47309d002d04e",
+    "area": "docs",
+    "module": "docs",
+    "chunk_ids": [
+      "docs/DEVELOPMENT_STATUS.md::L1-L10::0",
+      "docs/DEVELOPMENT_STATUS.md::L10-L24::1",
+      "docs/DEVELOPMENT_STATUS.md::L21-L29::2"
+    ]
+  },
+  "docs/IMPLEMENT.md": {
+    "hash": "d4a33c40d0de3444318c5005b68b90800fa7a084057a9f99dad326712e492940",
+    "area": "docs",
+    "module": "docs",
+    "chunk_ids": [
+      "docs/IMPLEMENT.md::L1-L41::0",
+      "docs/IMPLEMENT.md::L36-L94::1",
+      "docs/IMPLEMENT.md::L91-L138::2",
+      "docs/IMPLEMENT.md::L130-L181::3",
+      "docs/IMPLEMENT.md::L176-L216::4",
+      "docs/IMPLEMENT.md::L209-L270::5",
+      "docs/IMPLEMENT.md::L267-L315::6",
+      "docs/IMPLEMENT.md::L308-L370::7",
+      "docs/IMPLEMENT.md::L367-L421::8",
+      "docs/IMPLEMENT.md::L412-L469::9",
+      "docs/IMPLEMENT.md::L462-L510::10",
+      "docs/IMPLEMENT.md::L504-L517::11"
+    ]
+  },
+  "docs/Project.md": {
+    "hash": "95fa9e6bba9a2f98a6a7de384e83bf510a8e8eeed22da1c2a5d318a7f74b953c",
+    "area": "docs",
+    "module": "docs",
+    "chunk_ids": [
+      "docs/Project.md::L1-L64::0",
+      "docs/Project.md::L54-L144::1",
+      "docs/Project.md::L135-L226::2",
+      "docs/Project.md::L216-L302::3",
+      "docs/Project.md::L292-L371::4",
+      "docs/Project.md::L364-L446::5",
+      "docs/Project.md::L435-L518::6",
+      "docs/Project.md::L508-L595::7",
+      "docs/Project.md::L583-L679::8",
+      "docs/Project.md::L670-L778::9",
+      "docs/Project.md::L764-L850::10",
+      "docs/Project.md::L844-L917::11",
+      "docs/Project.md::L908-L977::12",
+      "docs/Project.md::L969-L993::13"
+    ]
+  },
+  "docs/PROJECT_OVERVIEW.md": {
+    "hash": "5d91e83374c4267cb84968637ad53a81f2961c30732bd8c9a6ff9f1c09a1cb91",
+    "area": "docs",
+    "module": "docs",
+    "chunk_ids": [
+      "docs/PROJECT_OVERVIEW.md::L1-L18::0",
+      "docs/PROJECT_OVERVIEW.md::L18-L23::1",
+      "docs/PROJECT_OVERVIEW.md::L22-L33::2",
+      "docs/PROJECT_OVERVIEW.md::L32-L41::3",
+      "docs/PROJECT_OVERVIEW.md::L40-L57::4",
+      "docs/PROJECT_OVERVIEW.md::L49-L75::5",
+      "docs/PROJECT_OVERVIEW.md::L73-L106::6",
+      "docs/PROJECT_OVERVIEW.md::L101-L120::7",
+      "docs/PROJECT_OVERVIEW.md::L120-L128::8",
+      "docs/PROJECT_OVERVIEW.md::L128-L139::9",
+      "docs/PROJECT_OVERVIEW.md::L138-L160::10",
+      "docs/PROJECT_OVERVIEW.md::L158-L171::11",
+      "docs/PROJECT_OVERVIEW.md::L171-L191::12"
+    ]
+  },
+  "docs/SINGLE_COMMAND_STARTUP.md": {
+    "hash": "a5033be0d2bea5793bfac813473fa19d0d6db048165af3a0d4b8c1dda7555b14",
+    "area": "docs",
+    "module": "docs",
+    "chunk_ids": [
+      "docs/SINGLE_COMMAND_STARTUP.md::L1-L24::0"
+    ]
+  },
+  "docs/SMS_SETUP.md": {
+    "hash": "a476e4fea7533081ee41ed0fbe7608f96b9ca14dfa7ce0dd0dd521ff0b1382a9",
+    "area": "docs",
+    "module": "docs",
+    "chunk_ids": [
+      "docs/SMS_SETUP.md::L1-L45::0",
+      "docs/SMS_SETUP.md::L34-L49::1"
+    ]
+  },
+  "docs/UI.md": {
+    "hash": "ee8ff2c8d249c30b3251902d18f5fcf6d788e1752807ed0d9eeac4687faa9d4e",
+    "area": "docs",
+    "module": "docs",
+    "chunk_ids": [
+      "docs/UI.md::L1-L20::0",
+      "docs/UI.md::L19-L33::1",
+      "docs/UI.md::L31-L57::2",
+      "docs/UI.md::L55-L83::3",
+      "docs/UI.md::L82-L110::4",
+      "docs/UI.md::L110-L133::5",
+      "docs/UI.md::L132-L147::6",
+      "docs/UI.md::L142-L158::7",
+      "docs/UI.md::L157-L170::8"
+    ]
+  },
+  "frontend/src/App.jsx": {
+    "hash": "4738f66830eb956465b76a36603e5f8b62c648666954e15c54f1ea7607c25589",
+    "area": "frontend-App.jsx",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/App.jsx::L1-L24::0",
+      "frontend/src/App.jsx::L22-L43::1",
+      "frontend/src/App.jsx::L38-L81::2",
+      "frontend/src/App.jsx::L78-L100::3",
+      "frontend/src/App.jsx::L99-L110::4",
+      "frontend/src/App.jsx::L109-L128::5"
+    ]
+  },
+  "frontend/src/components/loading-ui/morphing-infinity.jsx": {
+    "hash": "181ac70230ac49d16fa94b1cd90b68b5a15b27f3250c4cd939aad3da149860c3",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/loading-ui/morphing-infinity.jsx::L1-L53::0",
+      "frontend/src/components/loading-ui/morphing-infinity.jsx::L48-L107::1",
+      "frontend/src/components/loading-ui/morphing-infinity.jsx::L95-L110::2"
+    ]
+  },
+  "frontend/src/components/ProtectedRoute.jsx": {
+    "hash": "08ac470ce295e4ae4ee9e022dcfd7850e96772e32e77d10d5cab3353cc2f86c8",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/ProtectedRoute.jsx::L1-L50::0"
+    ]
+  },
+  "frontend/src/components/sms/PickingModal.jsx": {
+    "hash": "e992d21891ab8e410deb46e40df7f4f5705392191570359219b11fa75dd99383",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/sms/PickingModal.jsx::L1-L49::0",
+      "frontend/src/components/sms/PickingModal.jsx::L43-L97::1",
+      "frontend/src/components/sms/PickingModal.jsx::L88-L132::2",
+      "frontend/src/components/sms/PickingModal.jsx::L130-L162::3",
+      "frontend/src/components/sms/PickingModal.jsx::L158-L192::4",
+      "frontend/src/components/sms/PickingModal.jsx::L189-L227::5",
+      "frontend/src/components/sms/PickingModal.jsx::L224-L252::6"
+    ]
+  },
+  "frontend/src/components/sms/SmsAssistant.jsx": {
+    "hash": "ee5ba6fbc0fb97f748ddcce46ed2f24fb689d23ed2954723f1b833666d660123",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/sms/SmsAssistant.jsx::L1-L59::0",
+      "frontend/src/components/sms/SmsAssistant.jsx::L55-L101::1",
+      "frontend/src/components/sms/SmsAssistant.jsx::L96-L143::2",
+      "frontend/src/components/sms/SmsAssistant.jsx::L135-L184::3",
+      "frontend/src/components/sms/SmsAssistant.jsx::L179-L218::4",
+      "frontend/src/components/sms/SmsAssistant.jsx::L216-L254::5",
+      "frontend/src/components/sms/SmsAssistant.jsx::L248-L294::6",
+      "frontend/src/components/sms/SmsAssistant.jsx::L289-L354::7",
+      "frontend/src/components/sms/SmsAssistant.jsx::L348-L402::8",
+      "frontend/src/components/sms/SmsAssistant.jsx::L397-L448::9",
+      "frontend/src/components/sms/SmsAssistant.jsx::L445-L505::10",
+      "frontend/src/components/sms/SmsAssistant.jsx::L496-L556::11",
+      "frontend/src/components/sms/SmsAssistant.jsx::L548-L597::12",
+      "frontend/src/components/sms/SmsAssistant.jsx::L595-L639::13",
+      "frontend/src/components/sms/SmsAssistant.jsx::L636-L676::14",
+      "frontend/src/components/sms/SmsAssistant.jsx::L673-L718::15",
+      "frontend/src/components/sms/SmsAssistant.jsx::L717-L758::16",
+      "frontend/src/components/sms/SmsAssistant.jsx::L750-L794::17",
+      "frontend/src/components/sms/SmsAssistant.jsx::L788-L826::18",
+      "frontend/src/components/sms/SmsAssistant.jsx::L822-L860::19",
+      "frontend/src/components/sms/SmsAssistant.jsx::L857-L887::20",
+      "frontend/src/components/sms/SmsAssistant.jsx::L885-L918::21",
+      "frontend/src/components/sms/SmsAssistant.jsx::L915-L943::22",
+      "frontend/src/components/sms/SmsAssistant.jsx::L938-L974::23",
+      "frontend/src/components/sms/SmsAssistant.jsx::L967-L998::24",
+      "frontend/src/components/sms/SmsAssistant.jsx::L995-L1021::25",
+      "frontend/src/components/sms/SmsAssistant.jsx::L1019-L1044::26",
+      "frontend/src/components/sms/SmsAssistant.jsx::L1041-L1076::27",
+      "frontend/src/components/sms/SmsAssistant.jsx::L1072-L1107::28",
+      "frontend/src/components/sms/SmsAssistant.jsx::L1100-L1144::29",
+      "frontend/src/components/sms/SmsAssistant.jsx::L1142-L1184::30",
+      "frontend/src/components/sms/SmsAssistant.jsx::L1175-L1192::31"
+    ]
+  },
+  "frontend/src/components/ui/Badge.jsx": {
+    "hash": "8fdab485c21865f0a4e20fd3c79fd98cfbcd6dca92470976ed3e72fbeaa587c6",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/ui/Badge.jsx::L1-L21::0"
+    ]
+  },
+  "frontend/src/components/ui/BarcodeScannerModal.jsx": {
+    "hash": "a52a7b408811cba0db090042830541323f778e59e066229d71606da0d57d2a93",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/ui/BarcodeScannerModal.jsx::L1-L63::0",
+      "frontend/src/components/ui/BarcodeScannerModal.jsx::L57-L84::1"
+    ]
+  },
+  "frontend/src/components/ui/Button.jsx": {
+    "hash": "0ff4a1af51f7cd29367a4736b1879c2dfd23350816b8f42cd7d781a865a9c36d",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/ui/Button.jsx::L1-L60::0",
+      "frontend/src/components/ui/Button.jsx::L57-L64::1"
+    ]
+  },
+  "frontend/src/components/ui/ConfirmDialog.jsx": {
+    "hash": "9ed99ff6c8c3abf470a48c0d927451b12c27da3b34dc6dada84cf2357a05535b",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/ui/ConfirmDialog.jsx::L1-L41::0"
+    ]
+  },
+  "frontend/src/components/ui/DataTable.jsx": {
+    "hash": "be08d039448674204d5724fc7a7fa95a0597586c34e2274ab8379711efb95fc3",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/ui/DataTable.jsx::L1-L51::0",
+      "frontend/src/components/ui/DataTable.jsx::L48-L95::1",
+      "frontend/src/components/ui/DataTable.jsx::L90-L137::2",
+      "frontend/src/components/ui/DataTable.jsx::L130-L140::3"
+    ]
+  },
+  "frontend/src/components/ui/LanguageToggle.jsx": {
+    "hash": "9c0d048e3d2b457fa426e64118b43005568addc452d9ce69726f000e316870e2",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/ui/LanguageToggle.jsx::L1-L55::0"
+    ]
+  },
+  "frontend/src/components/ui/Modal.jsx": {
+    "hash": "c119486e912acd0cc7d2be9b3bdbd5828ec24525b39d68aef08498a05d68e76d",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/ui/Modal.jsx::L1-L56::0",
+      "frontend/src/components/ui/Modal.jsx::L52-L66::1"
+    ]
+  },
+  "frontend/src/components/ui/PageHeader.jsx": {
+    "hash": "3bc89a70bf0a2ee38f02a90ad6098c737ad0c596cd46c4f2c0eae12d4a81e4c9",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/ui/PageHeader.jsx::L1-L43::0"
+    ]
+  },
+  "frontend/src/components/ui/ThermalReceipt.jsx": {
+    "hash": "9e3a42456192161b58b7ae3b737696deb3f788c637b2252d7d0e6b3492348642",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/ui/ThermalReceipt.jsx::L1-L48::0",
+      "frontend/src/components/ui/ThermalReceipt.jsx::L43-L83::1",
+      "frontend/src/components/ui/ThermalReceipt.jsx::L80-L121::2",
+      "frontend/src/components/ui/ThermalReceipt.jsx::L116-L150::3",
+      "frontend/src/components/ui/ThermalReceipt.jsx::L147-L183::4",
+      "frontend/src/components/ui/ThermalReceipt.jsx::L180-L219::5",
+      "frontend/src/components/ui/ThermalReceipt.jsx::L212-L237::6"
+    ]
+  },
+  "frontend/src/components/WebsiteLockedScreen.jsx": {
+    "hash": "0abca5ad9a3b0fea5e5ff5c77c85a7a7d1a73f1a99ba891c6f24dfca2df1cbfd",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/WebsiteLockedScreen.jsx::L1-L42::0",
+      "frontend/src/components/WebsiteLockedScreen.jsx::L36-L76::1",
+      "frontend/src/components/WebsiteLockedScreen.jsx::L74-L112::2",
+      "frontend/src/components/WebsiteLockedScreen.jsx::L106-L121::3"
+    ]
+  },
+  "frontend/src/config/constants.js": {
+    "hash": "68d860bc34c966f7c5b4a32a5a6ffc02c4ec2a9f74d1082b4f2473656f8ab60a",
+    "area": "frontend-config",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/config/constants.js::L1-L42::0"
+    ]
+  },
+  "frontend/src/contexts/AuthContext.jsx": {
+    "hash": "a64a5042bd526dfa8b116fc6510fe52a74489ef41eaa859e3ceeeef2d69c0c6d",
+    "area": "frontend-contexts",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/contexts/AuthContext.jsx::L1-L60::0",
+      "frontend/src/contexts/AuthContext.jsx::L53-L84::1"
+    ]
+  },
+  "frontend/src/contexts/LanguageContext.jsx": {
+    "hash": "761775d6065f10348a819be071ada8d68aca94e3cc17e26a71a84b45625c33bb",
+    "area": "frontend-contexts",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/contexts/LanguageContext.jsx::L1-L63::0",
+      "frontend/src/contexts/LanguageContext.jsx::L54-L91::1"
+    ]
+  },
+  "frontend/src/contexts/ThemeContext.jsx": {
+    "hash": "5b6de17368557e92927b21e7c60bc065012ca8bb3d16408f568c0d1644da27b0",
+    "area": "frontend-contexts",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/contexts/ThemeContext.jsx::L1-L15::0"
+    ]
+  },
+  "frontend/src/contexts/ToastContext.jsx": {
+    "hash": "a45d130ef848bab6aa0e576679ab2d3c14346cbbc2eb63caf72f404ae707a926",
+    "area": "frontend-contexts",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/contexts/ToastContext.jsx::L1-L49::0",
+      "frontend/src/contexts/ToastContext.jsx::L45-L86::1"
+    ]
+  },
+  "frontend/src/i18n/catalogTa.js": {
+    "hash": "b2b1bf1ba88441b9e799af313efbd1cd5cf0c614c268feaa137112afa67663b7",
+    "area": "frontend-i18n",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/i18n/catalogTa.js::L1-L58::0",
+      "frontend/src/i18n/catalogTa.js::L54-L85::1",
+      "frontend/src/i18n/catalogTa.js::L81-L110::2",
+      "frontend/src/i18n/catalogTa.js::L107-L137::3",
+      "frontend/src/i18n/catalogTa.js::L133-L162::4",
+      "frontend/src/i18n/catalogTa.js::L158-L199::5",
+      "frontend/src/i18n/catalogTa.js::L191-L207::6"
+    ]
+  },
+  "frontend/src/i18n/translations.js": {
+    "hash": "a637e367847cb24a845ffe725e283b006ad81deefd43105940d172a5a73ee3c0",
+    "area": "frontend-i18n",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/i18n/translations.js::L1-L65::0",
+      "frontend/src/i18n/translations.js::L60-L91::1",
+      "frontend/src/i18n/translations.js::L90-L121::2",
+      "frontend/src/i18n/translations.js::L117-L153::3",
+      "frontend/src/i18n/translations.js::L149-L192::4",
+      "frontend/src/i18n/translations.js::L190-L230::5",
+      "frontend/src/i18n/translations.js::L226-L268::6",
+      "frontend/src/i18n/translations.js::L262-L301::7",
+      "frontend/src/i18n/translations.js::L300-L337::8",
+      "frontend/src/i18n/translations.js::L334-L372::9",
+      "frontend/src/i18n/translations.js::L367-L396::10",
+      "frontend/src/i18n/translations.js::L395-L447::11",
+      "frontend/src/i18n/translations.js::L438-L486::12",
+      "frontend/src/i18n/translations.js::L484-L509::13",
+      "frontend/src/i18n/translations.js::L504-L542::14",
+      "frontend/src/i18n/translations.js::L537-L571::15",
+      "frontend/src/i18n/translations.js::L568-L609::16",
+      "frontend/src/i18n/translations.js::L605-L643::17",
+      "frontend/src/i18n/translations.js::L640-L680::18",
+      "frontend/src/i18n/translations.js::L678-L715::19",
+      "frontend/src/i18n/translations.js::L710-L748::20",
+      "frontend/src/i18n/translations.js::L745-L781::21",
+      "frontend/src/i18n/translations.js::L777-L802::22",
+      "frontend/src/i18n/translations.js::L799-L812::23"
+    ]
+  },
+  "frontend/src/layouts/ErpLayout.jsx": {
+    "hash": "437045e0d5df85195976ddb7d3ec764c7efd32d23b5bfbf5c32b9912b2939834",
+    "area": "frontend-layouts",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/layouts/ErpLayout.jsx::L1-L58::0",
+      "frontend/src/layouts/ErpLayout.jsx::L56-L94::1",
+      "frontend/src/layouts/ErpLayout.jsx::L89-L136::2",
+      "frontend/src/layouts/ErpLayout.jsx::L131-L188::3",
+      "frontend/src/layouts/ErpLayout.jsx::L182-L247::4",
+      "frontend/src/layouts/ErpLayout.jsx::L242-L281::5",
+      "frontend/src/layouts/ErpLayout.jsx::L274-L314::6",
+      "frontend/src/layouts/ErpLayout.jsx::L312-L340::7",
+      "frontend/src/layouts/ErpLayout.jsx::L338-L381::8",
+      "frontend/src/layouts/ErpLayout.jsx::L375-L420::9",
+      "frontend/src/layouts/ErpLayout.jsx::L415-L453::10",
+      "frontend/src/layouts/ErpLayout.jsx::L450-L480::11",
+      "frontend/src/layouts/ErpLayout.jsx::L478-L509::12",
+      "frontend/src/layouts/ErpLayout.jsx::L506-L546::13",
+      "frontend/src/layouts/ErpLayout.jsx::L542-L579::14",
+      "frontend/src/layouts/ErpLayout.jsx::L575-L609::15",
+      "frontend/src/layouts/ErpLayout.jsx::L605-L634::16",
+      "frontend/src/layouts/ErpLayout.jsx::L631-L670::17",
+      "frontend/src/layouts/ErpLayout.jsx::L662-L699::18",
+      "frontend/src/layouts/ErpLayout.jsx::L695-L727::19",
+      "frontend/src/layouts/ErpLayout.jsx::L724-L755::20",
+      "frontend/src/layouts/ErpLayout.jsx::L753-L792::21",
+      "frontend/src/layouts/ErpLayout.jsx::L791-L827::22",
+      "frontend/src/layouts/ErpLayout.jsx::L822-L859::23",
+      "frontend/src/layouts/ErpLayout.jsx::L855-L891::24",
+      "frontend/src/layouts/ErpLayout.jsx::L888-L902::25"
+    ]
+  },
+  "frontend/src/main.jsx": {
+    "hash": "db4e2a03e4c59d70f52e5ee57db5c5f33a25663fdce3df369b2dea70721b19d6",
+    "area": "frontend-main.jsx",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/main.jsx::L1-L13::0"
+    ]
+  },
+  "frontend/src/modules/admin/EmployeesPage.jsx": {
+    "hash": "c3c78236b127e31b53c18cb3a18230cc634ec310718c624965d1c354a1b21d70",
+    "area": "frontend-module",
+    "module": "admin",
+    "chunk_ids": [
+      "frontend/src/modules/admin/EmployeesPage.jsx::L1-L52::0",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L48-L104::1",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L100-L144::2",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L139-L194::3",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L188-L248::4",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L243-L285::5",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L282-L325::6",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L319-L365::7",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L363-L396::8",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L393-L429::9",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L425-L462::10",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L459-L488::11",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L486-L514::12",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L510-L548::13",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L540-L574::14",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L570-L602::15",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L597-L632::16",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L630-L653::17",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L650-L682::18",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L679-L715::19",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L712-L752::20",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L749-L779::21",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L775-L801::22",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L798-L825::23",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L822-L859::24",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L854-L879::25",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L875-L918::26",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L913-L953::27",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L949-L983::28",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L980-L1019::29",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L1013-L1046::30",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L1043-L1064::31",
+      "frontend/src/modules/admin/EmployeesPage.jsx::L1061-L1075::32"
+    ]
+  },
+  "frontend/src/modules/admin/SettingsPage.jsx": {
+    "hash": "1fbb3dd087f3927a3d32e1033ceaf65e578878dd1aa033292f4e7f6dc6875ee7",
+    "area": "frontend-module",
+    "module": "admin",
+    "chunk_ids": [
+      "frontend/src/modules/admin/SettingsPage.jsx::L1-L54::0",
+      "frontend/src/modules/admin/SettingsPage.jsx::L45-L109::1",
+      "frontend/src/modules/admin/SettingsPage.jsx::L101-L138::2",
+      "frontend/src/modules/admin/SettingsPage.jsx::L135-L162::3",
+      "frontend/src/modules/admin/SettingsPage.jsx::L159-L181::4",
+      "frontend/src/modules/admin/SettingsPage.jsx::L178-L201::5",
+      "frontend/src/modules/admin/SettingsPage.jsx::L197-L216::6",
+      "frontend/src/modules/admin/SettingsPage.jsx::L213-L242::7",
+      "frontend/src/modules/admin/SettingsPage.jsx::L241-L247::8"
+    ]
+  },
+  "frontend/src/modules/billing/BillingPage.jsx": {
+    "hash": "2faf9601e17856b14e29e0b9d74767b03e5a165a92b43df7b3d71dc7d4ebd7f2",
+    "area": "frontend-module",
+    "module": "billing",
+    "chunk_ids": [
+      "frontend/src/modules/billing/BillingPage.jsx::L1-L42::0",
+      "frontend/src/modules/billing/BillingPage.jsx::L38-L85::1",
+      "frontend/src/modules/billing/BillingPage.jsx::L81-L103::2"
+    ]
+  },
+  "frontend/src/modules/billing/OnlineOrdersPage.jsx": {
+    "hash": "09c34e64200b73d84a24e0da3a005455f822e3e3111100638f443d85a07a725d",
+    "area": "frontend-module",
+    "module": "billing",
+    "chunk_ids": [
+      "frontend/src/modules/billing/OnlineOrdersPage.jsx::L1-L42::0",
+      "frontend/src/modules/billing/OnlineOrdersPage.jsx::L37-L99::1",
+      "frontend/src/modules/billing/OnlineOrdersPage.jsx::L95-L143::2",
+      "frontend/src/modules/billing/OnlineOrdersPage.jsx::L140-L177::3",
+      "frontend/src/modules/billing/OnlineOrdersPage.jsx::L176-L202::4",
+      "frontend/src/modules/billing/OnlineOrdersPage.jsx::L199-L228::5",
+      "frontend/src/modules/billing/OnlineOrdersPage.jsx::L226-L255::6",
+      "frontend/src/modules/billing/OnlineOrdersPage.jsx::L252-L278::7",
+      "frontend/src/modules/billing/OnlineOrdersPage.jsx::L275-L300::8"
+    ]
+  },
+  "frontend/src/modules/billing/PosPage.jsx": {
+    "hash": "e325e12f5b61ece098f1e48f9b1034ce849a04306fab9fffd9f468e8c0bff162",
+    "area": "frontend-module",
+    "module": "billing",
+    "chunk_ids": [
+      "frontend/src/modules/billing/PosPage.jsx::L1-L47::0",
+      "frontend/src/modules/billing/PosPage.jsx::L43-L81::1",
+      "frontend/src/modules/billing/PosPage.jsx::L76-L122::2",
+      "frontend/src/modules/billing/PosPage.jsx::L119-L165::3",
+      "frontend/src/modules/billing/PosPage.jsx::L160-L212::4",
+      "frontend/src/modules/billing/PosPage.jsx::L203-L258::5",
+      "frontend/src/modules/billing/PosPage.jsx::L253-L304::6",
+      "frontend/src/modules/billing/PosPage.jsx::L297-L347::7",
+      "frontend/src/modules/billing/PosPage.jsx::L341-L383::8",
+      "frontend/src/modules/billing/PosPage.jsx::L378-L411::9",
+      "frontend/src/modules/billing/PosPage.jsx::L407-L446::10",
+      "frontend/src/modules/billing/PosPage.jsx::L441-L468::11",
+      "frontend/src/modules/billing/PosPage.jsx::L465-L499::12",
+      "frontend/src/modules/billing/PosPage.jsx::L496-L533::13",
+      "frontend/src/modules/billing/PosPage.jsx::L530-L562::14",
+      "frontend/src/modules/billing/PosPage.jsx::L557-L590::15",
+      "frontend/src/modules/billing/PosPage.jsx::L586-L622::16",
+      "frontend/src/modules/billing/PosPage.jsx::L617-L655::17",
+      "frontend/src/modules/billing/PosPage.jsx::L652-L687::18",
+      "frontend/src/modules/billing/PosPage.jsx::L684-L718::19",
+      "frontend/src/modules/billing/PosPage.jsx::L715-L747::20",
+      "frontend/src/modules/billing/PosPage.jsx::L745-L781::21",
+      "frontend/src/modules/billing/PosPage.jsx::L779-L826::22",
+      "frontend/src/modules/billing/PosPage.jsx::L822-L843::23"
+    ]
+  },
+  "frontend/src/modules/billing/QuotationsPage.jsx": {
+    "hash": "95774bc13fada3ad2268293461481b928580257c563a95b62c84423db5121e7c",
+    "area": "frontend-module",
+    "module": "billing",
+    "chunk_ids": [
+      "frontend/src/modules/billing/QuotationsPage.jsx::L1-L54::0",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L49-L97::1",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L87-L140::2",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L135-L189::3",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L184-L243::4",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L236-L295::5",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L291-L337::6",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L331-L380::7",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L375-L411::8",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L407-L452::9",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L448-L491::10",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L488-L529::11",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L524-L557::12",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L553-L579::13",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L578-L616::14",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L613-L651::15",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L648-L686::16",
+      "frontend/src/modules/billing/QuotationsPage.jsx::L683-L697::17"
+    ]
+  },
+  "frontend/src/modules/billing/RetailSalesEntry.jsx": {
+    "hash": "6887d6c417b7f9896838f08794d545998178c029ac175de2fc3cf9de8c48888d",
+    "area": "frontend-module",
+    "module": "billing",
+    "chunk_ids": [
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1-L59::0",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L53-L101::1",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L94-L137::2",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L133-L190::3",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L182-L239::4",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L233-L280::5",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L274-L326::6",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L321-L377::7",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L370-L423::8",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L418-L475::9",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L470-L511::10",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L504-L541::11",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L534-L585::12",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L580-L622::13",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L617-L660::14",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L655-L699::15",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L694-L729::16",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L728-L747::17",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L743-L782::18",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L778-L811::19",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L807-L840::20",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L837-L866::21",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L862-L892::22",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L890-L926::23",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L923-L958::24",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L954-L988::25",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L984-L1025::26",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1020-L1055::27",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1047-L1076::28",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1073-L1102::29",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1098-L1123::30",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1122-L1155::31",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1151-L1187::32",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1183-L1218::33",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1213-L1251::34",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1248-L1282::35",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1278-L1311::36",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1306-L1334::37",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1332-L1361::38",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1359-L1401::39",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1398-L1438::40",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1431-L1471::41",
+      "frontend/src/modules/billing/RetailSalesEntry.jsx::L1466-L1479::42"
+    ]
+  },
+  "frontend/src/modules/billing/SalesPage.jsx": {
+    "hash": "35ea203c05f8eef3d77ea247c02e9399b438a7d08ab4586523b5075650592829",
+    "area": "frontend-module",
+    "module": "billing",
+    "chunk_ids": [
+      "frontend/src/modules/billing/SalesPage.jsx::L1-L40::0",
+      "frontend/src/modules/billing/SalesPage.jsx::L38-L93::1",
+      "frontend/src/modules/billing/SalesPage.jsx::L87-L152::2",
+      "frontend/src/modules/billing/SalesPage.jsx::L141-L189::3",
+      "frontend/src/modules/billing/SalesPage.jsx::L185-L227::4",
+      "frontend/src/modules/billing/SalesPage.jsx::L224-L265::5",
+      "frontend/src/modules/billing/SalesPage.jsx::L256-L294::6",
+      "frontend/src/modules/billing/SalesPage.jsx::L292-L322::7",
+      "frontend/src/modules/billing/SalesPage.jsx::L321-L354::8",
+      "frontend/src/modules/billing/SalesPage.jsx::L350-L385::9",
+      "frontend/src/modules/billing/SalesPage.jsx::L379-L403::10"
+    ]
+  },
+  "frontend/src/modules/customers/CreditPage.jsx": {
+    "hash": "bbc9fc3b4409d579fb232ff2be4d0cd28172e9de25eb6559df3236d1f80937b1",
+    "area": "frontend-module",
+    "module": "customers",
+    "chunk_ids": [
+      "frontend/src/modules/customers/CreditPage.jsx::L1-L49::0",
+      "frontend/src/modules/customers/CreditPage.jsx::L45-L103::1",
+      "frontend/src/modules/customers/CreditPage.jsx::L93-L145::2",
+      "frontend/src/modules/customers/CreditPage.jsx::L141-L176::3",
+      "frontend/src/modules/customers/CreditPage.jsx::L172-L213::4",
+      "frontend/src/modules/customers/CreditPage.jsx::L210-L248::5",
+      "frontend/src/modules/customers/CreditPage.jsx::L242-L280::6",
+      "frontend/src/modules/customers/CreditPage.jsx::L278-L296::7",
+      "frontend/src/modules/customers/CreditPage.jsx::L295-L309::8"
+    ]
+  },
+  "frontend/src/modules/customers/CustomersPage.jsx": {
+    "hash": "775e36a7728acbf6b01a7f5ee93a24ac855650dc1953877cce8e83b31bfb4783",
+    "area": "frontend-module",
+    "module": "customers",
+    "chunk_ids": [
+      "frontend/src/modules/customers/CustomersPage.jsx::L1-L46::0",
+      "frontend/src/modules/customers/CustomersPage.jsx::L36-L103::1",
+      "frontend/src/modules/customers/CustomersPage.jsx::L97-L150::2",
+      "frontend/src/modules/customers/CustomersPage.jsx::L141-L190::3",
+      "frontend/src/modules/customers/CustomersPage.jsx::L187-L206::4",
+      "frontend/src/modules/customers/CustomersPage.jsx::L203-L236::5",
+      "frontend/src/modules/customers/CustomersPage.jsx::L233-L260::6",
+      "frontend/src/modules/customers/CustomersPage.jsx::L258-L285::7",
+      "frontend/src/modules/customers/CustomersPage.jsx::L283-L297::8"
+    ]
+  },
+  "frontend/src/modules/customers/LoyaltyPage.jsx": {
+    "hash": "09868bf712206010b2475023495b02894b12c35d2742cbde2303f4af67744e2f",
+    "area": "frontend-module",
+    "module": "customers",
+    "chunk_ids": [
+      "frontend/src/modules/customers/LoyaltyPage.jsx::L1-L53::0",
+      "frontend/src/modules/customers/LoyaltyPage.jsx::L46-L99::1",
+      "frontend/src/modules/customers/LoyaltyPage.jsx::L95-L128::2",
+      "frontend/src/modules/customers/LoyaltyPage.jsx::L125-L160::3",
+      "frontend/src/modules/customers/LoyaltyPage.jsx::L152-L194::4",
+      "frontend/src/modules/customers/LoyaltyPage.jsx::L188-L208::5"
+    ]
+  },
+  "frontend/src/modules/dashboard/AnalyticsPage.jsx": {
+    "hash": "73354f948641a44eb0988d40f6318dd252e39f01c2492b7be3177e2a0cb8899c",
+    "area": "frontend-module",
+    "module": "dashboard",
+    "chunk_ids": [
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L1-L46::0",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L42-L100::1",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L95-L146::2",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L142-L174::3",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L171-L213::4",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L204-L241::5",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L238-L264::6",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L261-L296::7",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L293-L328::8",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L325-L363::9",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L359-L404::10",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L397-L436::11",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L433-L457::12",
+      "frontend/src/modules/dashboard/AnalyticsPage.jsx::L454-L468::13"
+    ]
+  },
+  "frontend/src/modules/dashboard/DashboardPage.jsx": {
+    "hash": "3f708d3a828fd3bdfd56855bb8fed1fc500efa57c40494d62797be7b23940703",
+    "area": "frontend-module",
+    "module": "dashboard",
+    "chunk_ids": [
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L1-L60::0",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L56-L114::1",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L113-L150::2",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L144-L193::3",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L185-L231::4",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L226-L265::5",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L264-L297::6",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L294-L336::7",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L328-L360::8",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L357-L382::9",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L376-L404::10",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L401-L431::11",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L426-L458::12",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L455-L479::13",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L477-L506::14",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L504-L531::15",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L526-L562::16",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L560-L595::17",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L592-L619::18",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L616-L647::19",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L642-L678::20",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L675-L701::21",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L698-L725::22",
+      "frontend/src/modules/dashboard/DashboardPage.jsx::L721-L753::23"
+    ]
+  },
+  "frontend/src/modules/inventory/CategoriesPage.jsx": {
+    "hash": "9466f63bd201dbfd2387601d574556f94dff439ad6b465b8a0f378d0cdb3a71a",
+    "area": "frontend-module",
+    "module": "inventory",
+    "chunk_ids": [
+      "frontend/src/modules/inventory/CategoriesPage.jsx::L1-L50::0",
+      "frontend/src/modules/inventory/CategoriesPage.jsx::L37-L102::1",
+      "frontend/src/modules/inventory/CategoriesPage.jsx::L101-L146::2",
+      "frontend/src/modules/inventory/CategoriesPage.jsx::L141-L190::3",
+      "frontend/src/modules/inventory/CategoriesPage.jsx::L185-L229::4",
+      "frontend/src/modules/inventory/CategoriesPage.jsx::L222-L237::5"
+    ]
+  },
+  "frontend/src/modules/inventory/ExpiryPage.jsx": {
+    "hash": "a606b5bd1f50cfe79a14e7de91ef2537965ea8de147bfb366dfec4dbd30d6631",
+    "area": "frontend-module",
+    "module": "inventory",
+    "chunk_ids": [
+      "frontend/src/modules/inventory/ExpiryPage.jsx::L1-L48::0",
+      "frontend/src/modules/inventory/ExpiryPage.jsx::L44-L92::1",
+      "frontend/src/modules/inventory/ExpiryPage.jsx::L87-L138::2",
+      "frontend/src/modules/inventory/ExpiryPage.jsx::L134-L166::3",
+      "frontend/src/modules/inventory/ExpiryPage.jsx::L163-L195::4",
+      "frontend/src/modules/inventory/ExpiryPage.jsx::L194-L233::5",
+      "frontend/src/modules/inventory/ExpiryPage.jsx::L227-L248::6"
+    ]
+  },
+  "frontend/src/modules/inventory/InventoryPage.jsx": {
+    "hash": "7d37ac9f3b184040e486c185f25febb4daabaf1080626159f16d1bbc5e0437ad",
+    "area": "frontend-module",
+    "module": "inventory",
+    "chunk_ids": [
+      "frontend/src/modules/inventory/InventoryPage.jsx::L1-L41::0",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L32-L84::1",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L80-L141::2",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L131-L173::3",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L168-L207::4",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L203-L244::5",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L242-L266::6",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L261-L300::7",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L297-L332::8",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L329-L367::9",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L362-L398::10",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L396-L433::11",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L429-L468::12",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L466-L502::13",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L500-L536::14",
+      "frontend/src/modules/inventory/InventoryPage.jsx::L532-L543::15"
+    ]
+  },
+  "frontend/src/modules/inventory/ProductDetailPage.jsx": {
+    "hash": "233c6bfdaf5e89a61c1b9707411de30ef058215693f8f8d3d633355d1cfd4df8",
+    "area": "frontend-module",
+    "module": "inventory",
+    "chunk_ids": [
+      "frontend/src/modules/inventory/ProductDetailPage.jsx::L1-L47::0",
+      "frontend/src/modules/inventory/ProductDetailPage.jsx::L41-L72::1",
+      "frontend/src/modules/inventory/ProductDetailPage.jsx::L67-L101::2",
+      "frontend/src/modules/inventory/ProductDetailPage.jsx::L94-L124::3"
+    ]
+  },
+  "frontend/src/modules/inventory/ProductsPage.jsx": {
+    "hash": "0135e52295b09f27794e7b3f6b420497102df058e5fa2982bd749827792ca22d",
+    "area": "frontend-module",
+    "module": "inventory",
+    "chunk_ids": [
+      "frontend/src/modules/inventory/ProductsPage.jsx::L1-L53::0",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L48-L86::1",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L81-L146::2",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L139-L193::3",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L189-L242::4",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L238-L299::5",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L295-L346::6",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L343-L380::7",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L373-L423::8",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L419-L462::9",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L453-L496::10",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L493-L530::11",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L526-L559::12",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L555-L598::13",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L592-L630::14",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L627-L665::15",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L661-L699::16",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L694-L735::17",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L729-L769::18",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L765-L803::19",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L798-L834::20",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L831-L860::21",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L855-L892::22",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L889-L922::23",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L918-L955::24",
+      "frontend/src/modules/inventory/ProductsPage.jsx::L951-L981::25"
+    ]
+  },
+  "frontend/src/modules/inventory/rackMap/RackMap2D.jsx": {
+    "hash": "c6d83333594423ba70967ed7ea2e9a60cb600eed197a1e49456daa1d51c60e57",
+    "area": "frontend-module",
+    "module": "racks",
+    "chunk_ids": [
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L1-L66::0",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L60-L98::1",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L95-L129::2",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L126-L164::3",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L158-L215::4",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L201-L245::5",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L243-L278::6",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L274-L314::7",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L308-L340::8",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L337-L369::9",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L366-L406::10",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L403-L439::11",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L432-L468::12",
+      "frontend/src/modules/inventory/rackMap/RackMap2D.jsx::L463-L496::13"
+    ]
+  },
+  "frontend/src/modules/inventory/rackMap/RackMap3D.jsx": {
+    "hash": "243fa2fecac0f8428643382a747490eaa30fa81cf9702b1c055dacf9c16df0cb",
+    "area": "frontend-module",
+    "module": "racks",
+    "chunk_ids": [
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L1-L85::0",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L74-L144::1",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L136-L199::2",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L191-L247::3",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L242-L285::4",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L279-L329::5",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L319-L379::6",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L372-L424::7",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L421-L473::8",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L466-L508::9",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L505-L539::10",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L534-L574::11",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L570-L610::12",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L604-L644::13",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L638-L686::14",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L685-L730::15",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L725-L777::16",
+      "frontend/src/modules/inventory/rackMap/RackMap3D.jsx::L771-L786::17"
+    ]
+  },
+  "frontend/src/modules/inventory/rackMap/RackMapPage.jsx": {
+    "hash": "50e32449c8ad728b7763d28760805259cba13042f73fd0233f7b65012e8083e3",
+    "area": "frontend-module",
+    "module": "racks",
+    "chunk_ids": [
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L1-L48::0",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L45-L89::1",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L82-L137::2",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L133-L181::3",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L174-L227::4",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L222-L276::5",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L274-L310::6",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L308-L346::7",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L342-L379::8",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L374-L403::9",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L400-L447::10",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L442-L476::11",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L473-L509::12",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L507-L551::13",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L544-L582::14",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L576-L608::15",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L607-L631::16",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L628-L658::17",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L655-L684::18",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L682-L706::19",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L703-L742::20",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L735-L768::21",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L765-L795::22",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L792-L833::23",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L828-L864::24",
+      "frontend/src/modules/inventory/rackMap/RackMapPage.jsx::L862-L890::25"
+    ]
+  },
+  "frontend/src/modules/inventory/rackMap/rackMapUtils.js": {
+    "hash": "a82fd055ffd279546109893a8eb6447a90b4fe7fdc9a27a35e9a985b93f2b6b8",
+    "area": "frontend-module",
+    "module": "racks",
+    "chunk_ids": [
+      "frontend/src/modules/inventory/rackMap/rackMapUtils.js::L1-L37::0",
+      "frontend/src/modules/inventory/rackMap/rackMapUtils.js::L31-L91::1",
+      "frontend/src/modules/inventory/rackMap/rackMapUtils.js::L85-L140::2",
+      "frontend/src/modules/inventory/rackMap/rackMapUtils.js::L133-L178::3",
+      "frontend/src/modules/inventory/rackMap/rackMapUtils.js::L174-L228::4",
+      "frontend/src/modules/inventory/rackMap/rackMapUtils.js::L222-L267::5",
+      "frontend/src/modules/inventory/rackMap/rackMapUtils.js::L262-L308::6"
+    ]
+  },
+  "frontend/src/modules/inventory/StockInventoryPage.jsx": {
+    "hash": "c9433cc001140e875a14df67348fb6ce52b88e04e9f00b1fec3a55b268538e1c",
+    "area": "frontend-module",
+    "module": "inventory",
+    "chunk_ids": [
+      "frontend/src/modules/inventory/StockInventoryPage.jsx::L1-L53::0",
+      "frontend/src/modules/inventory/StockInventoryPage.jsx::L44-L92::1",
+      "frontend/src/modules/inventory/StockInventoryPage.jsx::L90-L111::2"
+    ]
+  },
+  "frontend/src/modules/notifications/NotificationsPage.jsx": {
+    "hash": "170698ebc6603db2ab7a9d0086c45f56561b29d856ef766f16d1babe736e3f6a",
+    "area": "frontend-module",
+    "module": "notifications",
+    "chunk_ids": [
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L1-L45::0",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L39-L79::1",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L74-L124::2",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L121-L175::3",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L168-L223::4",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L214-L268::5",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L266-L304::6",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L296-L337::7",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L332-L373::8",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L367-L397::9",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L394-L425::10",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L421-L452::11",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L448-L482::12",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L479-L509::13",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L505-L533::14",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L531-L561::15",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L558-L591::16",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L588-L619::17",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L617-L648::18",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L643-L672::19",
+      "frontend/src/modules/notifications/NotificationsPage.jsx::L670-L703::20"
+    ]
+  },
+  "frontend/src/modules/storefront/components/AccountOrdersModal.jsx": {
+    "hash": "6e7fad0accda56440e08719108d86a8be5069aa25abb2adf6a85fce88c33c803",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L1-L57::0",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L47-L96::1",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L94-L131::2",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L129-L166::3",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L164-L197::4",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L194-L228::5",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L222-L253::6",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L251-L281::7",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L279-L315::8",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L311-L345::9",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L341-L373::10",
+      "frontend/src/modules/storefront/components/AccountOrdersModal.jsx::L371-L384::11"
+    ]
+  },
+  "frontend/src/modules/storefront/components/BuyNowTruckButton.jsx": {
+    "hash": "1a44fb99bab152b5406d9db329e1f880ff8c3e7c0b71cd510ec1822b2880d3cb",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/BuyNowTruckButton.jsx::L1-L62::0",
+      "frontend/src/modules/storefront/components/BuyNowTruckButton.jsx::L56-L115::1",
+      "frontend/src/modules/storefront/components/BuyNowTruckButton.jsx::L108-L172::2",
+      "frontend/src/modules/storefront/components/BuyNowTruckButton.jsx::L167-L217::3",
+      "frontend/src/modules/storefront/components/BuyNowTruckButton.jsx::L209-L266::4",
+      "frontend/src/modules/storefront/components/BuyNowTruckButton.jsx::L261-L290::5"
+    ]
+  },
+  "frontend/src/modules/storefront/components/CartDrawer.jsx": {
+    "hash": "f0c77b788125383a896459daae5620c9e62e981b7d678f818daa9c620edb46ac",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L1-L73::0",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L65-L109::1",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L106-L147::2",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L143-L175::3",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L170-L218::4",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L211-L253::5",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L249-L283::6",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L280-L309::7",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L306-L338::8",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L336-L369::9",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L366-L401::10",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L398-L431::11",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L429-L460::12",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L455-L495::13",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L491-L520::14",
+      "frontend/src/modules/storefront/components/CartDrawer.jsx::L515-L558::15"
+    ]
+  },
+  "frontend/src/modules/storefront/components/CategoryRail.jsx": {
+    "hash": "cc39c2410310569af5288be379b390fba6ea65917f6445c738bb6da3f596ddb5",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/CategoryRail.jsx::L1-L37::0",
+      "frontend/src/modules/storefront/components/CategoryRail.jsx::L31-L70::1",
+      "frontend/src/modules/storefront/components/CategoryRail.jsx::L65-L101::2",
+      "frontend/src/modules/storefront/components/CategoryRail.jsx::L100-L149::3",
+      "frontend/src/modules/storefront/components/CategoryRail.jsx::L145-L181::4",
+      "frontend/src/modules/storefront/components/CategoryRail.jsx::L176-L218::5",
+      "frontend/src/modules/storefront/components/CategoryRail.jsx::L211-L253::6",
+      "frontend/src/modules/storefront/components/CategoryRail.jsx::L250-L267::7"
+    ]
+  },
+  "frontend/src/modules/storefront/components/CustomerAuthModal.jsx": {
+    "hash": "6bf492ebeb906a9b068e23eab30a6726cf6c55ecc3b20af1066dfcc7968e738b",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L1-L60::0",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L48-L95::1",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L93-L126::2",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L123-L163::3",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L155-L196::4",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L190-L223::5",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L220-L254::6",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L247-L279::7",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L275-L310::8",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L308-L344::9",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L340-L374::10",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L372-L408::11",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L405-L444::12",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L440-L475::13",
+      "frontend/src/modules/storefront/components/CustomerAuthModal.jsx::L471-L519::14"
+    ]
+  },
+  "frontend/src/modules/storefront/components/ProductCard.jsx": {
+    "hash": "13c019629dea64ca1528173ff9bc2e3dac59bb572ed1a3093ee2d4d75057279a",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/ProductCard.jsx::L1-L39::0",
+      "frontend/src/modules/storefront/components/ProductCard.jsx::L36-L69::1",
+      "frontend/src/modules/storefront/components/ProductCard.jsx::L65-L104::2",
+      "frontend/src/modules/storefront/components/ProductCard.jsx::L102-L138::3",
+      "frontend/src/modules/storefront/components/ProductCard.jsx::L136-L171::4",
+      "frontend/src/modules/storefront/components/ProductCard.jsx::L166-L203::5",
+      "frontend/src/modules/storefront/components/ProductCard.jsx::L199-L241::6",
+      "frontend/src/modules/storefront/components/ProductCard.jsx::L234-L255::7"
+    ]
+  },
+  "frontend/src/modules/storefront/components/ProductQuickViewModal.jsx": {
+    "hash": "af8e42133f7b69ca7d08cbfc3db4ef4adee34e66326d948becdd845ce984c770",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/ProductQuickViewModal.jsx::L1-L43::0",
+      "frontend/src/modules/storefront/components/ProductQuickViewModal.jsx::L38-L78::1",
+      "frontend/src/modules/storefront/components/ProductQuickViewModal.jsx::L75-L101::2",
+      "frontend/src/modules/storefront/components/ProductQuickViewModal.jsx::L99-L138::3"
+    ]
+  },
+  "frontend/src/modules/storefront/components/QuantityStepper.jsx": {
+    "hash": "f9529eb99b46af9561aa3147c9ee799b59140e140b905e645ac4019d36cb2f2d",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/QuantityStepper.jsx::L1-L36::0"
+    ]
+  },
+  "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx": {
+    "hash": "ffc25a35518b65b7e9aab2e5112f34edd785db374890c7450fbcb22f06710892",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx::L1-L54::0",
+      "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx::L48-L104::1",
+      "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx::L97-L149::2",
+      "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx::L145-L184::3",
+      "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx::L178-L216::4",
+      "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx::L212-L249::5",
+      "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx::L245-L284::6",
+      "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx::L278-L317::7",
+      "frontend/src/modules/storefront/components/SecretOtpDialModal.jsx::L313-L349::8"
+    ]
+  },
+  "frontend/src/modules/storefront/components/StorefrontFooter.jsx": {
+    "hash": "58f16bf98aea068b0f335f0124ada591fde181bf39c426dac19073dfa03984b0",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/StorefrontFooter.jsx::L1-L44::0",
+      "frontend/src/modules/storefront/components/StorefrontFooter.jsx::L38-L72::1",
+      "frontend/src/modules/storefront/components/StorefrontFooter.jsx::L68-L99::2"
+    ]
+  },
+  "frontend/src/modules/storefront/components/StorefrontHeader.jsx": {
+    "hash": "e5c3c189ad91ff3e0a2e2900ee3e08b2c49ec48a5d7d4632764cbac601f15127",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L1-L78::0",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L71-L112::1",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L105-L143::2",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L138-L176::3",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L173-L209::4",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L203-L237::5",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L236-L271::6",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L263-L301::7",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L295-L333::8",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L331-L373::9",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L370-L409::10",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L407-L438::11",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L434-L465::12",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L461-L494::13",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L489-L520::14",
+      "frontend/src/modules/storefront/components/StorefrontHeader.jsx::L517-L539::15"
+    ]
+  },
+  "frontend/src/modules/storefront/components/StorefrontHero.jsx": {
+    "hash": "8c2e730c496e62717f28a1805015425256e056175ecddfa283dd70ac159bb68d",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L1-L66::0",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L62-L105::1",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L97-L140::2",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L136-L165::3",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L161-L197::4",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L192-L228::5",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L224-L252::6",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L250-L291::7",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L286-L318::8",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L315-L350::9",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L348-L379::10",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L378-L414::11",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L409-L449::12",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L440-L482::13",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L478-L514::14",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L509-L541::15",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L538-L580::16",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L578-L616::17",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L615-L648::18",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L644-L675::19",
+      "frontend/src/modules/storefront/components/StorefrontHero.jsx::L672-L704::20"
+    ]
+  },
+  "frontend/src/modules/storefront/StorefrontPage.jsx": {
+    "hash": "8c8c1565996753b5ddb2edea0ef7eb785ed0a0099276b64f024a4aefb10cc9b1",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L1-L66::0",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L59-L114::1",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L107-L155::2",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L147-L209::3",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L203-L243::4",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L238-L275::5",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L272-L313::6",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L307-L356::7",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L351-L397::8",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L395-L431::9",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L426-L465::10",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L460-L500::11",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L494-L528::12",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L521-L561::13",
+      "frontend/src/modules/storefront/StorefrontPage.jsx::L558-L588::14"
+    ]
+  },
+  "frontend/src/modules/storefront/StorefrontProductPage.jsx": {
+    "hash": "38807e20bf37c652622be875291f8a692c0c3c3d3e27c25225f39bd3f4e1d4ab",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1-L55::0",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L50-L97::1",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L92-L141::2",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L138-L188::3",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L183-L229::4",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L226-L251::5",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L248-L283::6",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L278-L308::7",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L304-L341::8",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L338-L376::9",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L370-L405::10",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L399-L433::11",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L428-L463::12",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L460-L494::13",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L490-L517::14",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L515-L543::15",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L539-L571::16",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L567-L600::17",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L596-L631::18",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L627-L660::19",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L656-L688::20",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L685-L714::21",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L711-L742::22",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L738-L766::23",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L764-L801::24",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L798-L834::25",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L829-L869::26",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L866-L895::27",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L894-L922::28",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L920-L947::29",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L945-L973::30",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L970-L1004::31",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1001-L1038::32",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1036-L1065::33",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1062-L1093::34",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1089-L1121::35",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1118-L1151::36",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1149-L1186::37",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1183-L1212::38",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1209-L1246::39",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1239-L1279::40",
+      "frontend/src/modules/storefront/StorefrontProductPage.jsx::L1276-L1310::41"
+    ]
+  },
+  "frontend/src/modules/storefront/StorefrontShell.jsx": {
+    "hash": "70b4204733e3333e4e362f9ed2c2336c454c9056226d8d926b6ef697e698fdfa",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L1-L45::0",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L36-L86::1",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L79-L124::2",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L119-L173::3",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L167-L225::4",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L221-L273::5",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L269-L317::6",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L314-L359::7",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L355-L400::8",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L394-L450::9",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L442-L502::10",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L495-L549::11",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L541-L591::12",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L586-L652::13",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L643-L714::14",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L710-L755::15",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L751-L794::16",
+      "frontend/src/modules/storefront/StorefrontShell.jsx::L790-L833::17"
+    ]
+  },
+  "frontend/src/modules/suppliers/PurchasesPage.jsx": {
+    "hash": "46941dfe38c0cbf9b7002d9e298bb8a53d300b0ecd194675c44649f1717844fa",
+    "area": "frontend-module",
+    "module": "suppliers",
+    "chunk_ids": [
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L1-L45::0",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L39-L94::1",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L88-L148::2",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L145-L197::3",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L191-L236::4",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L226-L270::5",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L267-L305::6",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L304-L337::7",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L332-L371::8",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L366-L406::9",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L404-L439::10",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L435-L471::11",
+      "frontend/src/modules/suppliers/PurchasesPage.jsx::L467-L507::12"
+    ]
+  },
+  "frontend/src/modules/suppliers/SuppliersPage.jsx": {
+    "hash": "6f1638c0ff9680e70771979e19d3214affa56275584ef5afb51e7dea3ba2cee5",
+    "area": "frontend-module",
+    "module": "suppliers",
+    "chunk_ids": [
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1-L56::0",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L52-L106::1",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L102-L149::2",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L146-L199::3",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L194-L258::4",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L252-L307::5",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L301-L348::6",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L344-L390::7",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L385-L432::8",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L428-L481::9",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L477-L520::10",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L515-L567::11",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L561-L611::12",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L603-L652::13",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L646-L701::14",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L695-L743::15",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L738-L777::16",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L775-L810::17",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L808-L845::18",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L842-L881::19",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L874-L911::20",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L909-L941::21",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L938-L972::22",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L968-L996::23",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L994-L1025::24",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1021-L1051::25",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1045-L1074::26",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1072-L1111::27",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1107-L1150::28",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1144-L1177::29",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1174-L1193::30",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1190-L1210::31",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1209-L1244::32",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1240-L1282::33",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1279-L1301::34",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1300-L1332::35",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1329-L1356::36",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1354-L1387::37",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1384-L1413::38",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1411-L1436::39",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1433-L1462::40",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1457-L1494::41",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1491-L1520::42",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1518-L1544::43",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1543-L1580::44",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1577-L1610::45",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1606-L1648::46",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1646-L1680::47",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1675-L1714::48",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1711-L1755::49",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1748-L1786::50",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1781-L1810::51",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1806-L1837::52",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1836-L1864::53",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1861-L1892::54",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1889-L1916::55",
+      "frontend/src/modules/suppliers/SuppliersPage.jsx::L1912-L1923::56"
+    ]
+  },
+  "frontend/src/modules/suppliers/VisualTrackingSection.jsx": {
+    "hash": "0fa4c1c28eca08c8f50ebf63ac00fc7dc12c1fd191dff93e40c275996ff298b0",
+    "area": "frontend-module",
+    "module": "suppliers",
+    "chunk_ids": [
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L1-L72::0",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L64-L126::1",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L120-L171::2",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L169-L203::3",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L201-L236::4",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L234-L265::5",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L260-L298::6",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L294-L329::7",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L326-L368::8",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L365-L408::9",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L402-L445::10",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L439-L474::11",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L470-L504::12",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L501-L534::13",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L528-L563::14",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L558-L588::15",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L586-L614::16",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L612-L643::17",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L641-L672::18",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L667-L699::19",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L696-L725::20",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L721-L747::21",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L744-L773::22",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L766-L803::23",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L799-L833::24",
+      "frontend/src/modules/suppliers/VisualTrackingSection.jsx::L830-L856::25"
+    ]
+  },
+  "frontend/src/services/api.js": {
+    "hash": "adfc2657daf2580da6a9498cf53f3bf91d0fc0a68d835367eb33c85f6873a2b8",
+    "area": "frontend-services",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/services/api.js::L1-L59::0",
+      "frontend/src/services/api.js::L56-L103::1"
+    ]
+  },
+  "frontend/src/services/mockBackend.js": {
+    "hash": "52d481653186d6e214285585fce744ce39bf5f3d22ed8dd88b472a9148298b01",
+    "area": "frontend-services",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/services/mockBackend.js::L1-L59::0",
+      "frontend/src/services/mockBackend.js::L52-L96::1",
+      "frontend/src/services/mockBackend.js::L92-L139::2",
+      "frontend/src/services/mockBackend.js::L134-L180::3",
+      "frontend/src/services/mockBackend.js::L172-L219::4",
+      "frontend/src/services/mockBackend.js::L217-L262::5",
+      "frontend/src/services/mockBackend.js::L254-L309::6",
+      "frontend/src/services/mockBackend.js::L303-L363::7",
+      "frontend/src/services/mockBackend.js::L357-L402::8",
+      "frontend/src/services/mockBackend.js::L394-L465::9",
+      "frontend/src/services/mockBackend.js::L456-L511::10",
+      "frontend/src/services/mockBackend.js::L507-L555::11",
+      "frontend/src/services/mockBackend.js::L549-L588::12",
+      "frontend/src/services/mockBackend.js::L583-L632::13",
+      "frontend/src/services/mockBackend.js::L626-L666::14",
+      "frontend/src/services/mockBackend.js::L662-L709::15",
+      "frontend/src/services/mockBackend.js::L704-L751::16",
+      "frontend/src/services/mockBackend.js::L742-L794::17",
+      "frontend/src/services/mockBackend.js::L787-L831::18",
+      "frontend/src/services/mockBackend.js::L830-L871::19",
+      "frontend/src/services/mockBackend.js::L870-L912::20",
+      "frontend/src/services/mockBackend.js::L910-L955::21",
+      "frontend/src/services/mockBackend.js::L951-L1009::22",
+      "frontend/src/services/mockBackend.js::L1005-L1047::23",
+      "frontend/src/services/mockBackend.js::L1043-L1092::24",
+      "frontend/src/services/mockBackend.js::L1089-L1127::25",
+      "frontend/src/services/mockBackend.js::L1124-L1149::26",
+      "frontend/src/services/mockBackend.js::L1148-L1190::27",
+      "frontend/src/services/mockBackend.js::L1186-L1227::28",
+      "frontend/src/services/mockBackend.js::L1222-L1267::29",
+      "frontend/src/services/mockBackend.js::L1261-L1318::30",
+      "frontend/src/services/mockBackend.js::L1313-L1362::31",
+      "frontend/src/services/mockBackend.js::L1358-L1403::32",
+      "frontend/src/services/mockBackend.js::L1398-L1440::33",
+      "frontend/src/services/mockBackend.js::L1435-L1486::34",
+      "frontend/src/services/mockBackend.js::L1479-L1537::35",
+      "frontend/src/services/mockBackend.js::L1533-L1584::36",
+      "frontend/src/services/mockBackend.js::L1580-L1621::37",
+      "frontend/src/services/mockBackend.js::L1616-L1659::38",
+      "frontend/src/services/mockBackend.js::L1653-L1698::39",
+      "frontend/src/services/mockBackend.js::L1693-L1725::40",
+      "frontend/src/services/mockBackend.js::L1722-L1757::41",
+      "frontend/src/services/mockBackend.js::L1752-L1787::42",
+      "frontend/src/services/mockBackend.js::L1784-L1820::43",
+      "frontend/src/services/mockBackend.js::L1817-L1855::44",
+      "frontend/src/services/mockBackend.js::L1848-L1884::45",
+      "frontend/src/services/mockBackend.js::L1880-L1923::46",
+      "frontend/src/services/mockBackend.js::L1919-L1969::47",
+      "frontend/src/services/mockBackend.js::L1963-L2012::48",
+      "frontend/src/services/mockBackend.js::L2002-L2052::49",
+      "frontend/src/services/mockBackend.js::L2046-L2092::50",
+      "frontend/src/services/mockBackend.js::L2086-L2125::51",
+      "frontend/src/services/mockBackend.js::L2122-L2165::52",
+      "frontend/src/services/mockBackend.js::L2157-L2201::53",
+      "frontend/src/services/mockBackend.js::L2197-L2240::54",
+      "frontend/src/services/mockBackend.js::L2235-L2269::55",
+      "frontend/src/services/mockBackend.js::L2264-L2309::56",
+      "frontend/src/services/mockBackend.js::L2300-L2352::57",
+      "frontend/src/services/mockBackend.js::L2348-L2376::58",
+      "frontend/src/services/mockBackend.js::L2370-L2408::59",
+      "frontend/src/services/mockBackend.js::L2404-L2450::60",
+      "frontend/src/services/mockBackend.js::L2442-L2485::61",
+      "frontend/src/services/mockBackend.js::L2481-L2523::62",
+      "frontend/src/services/mockBackend.js::L2519-L2558::63",
+      "frontend/src/services/mockBackend.js::L2553-L2598::64",
+      "frontend/src/services/mockBackend.js::L2593-L2641::65",
+      "frontend/src/services/mockBackend.js::L2635-L2681::66",
+      "frontend/src/services/mockBackend.js::L2674-L2721::67",
+      "frontend/src/services/mockBackend.js::L2717-L2758::68",
+      "frontend/src/services/mockBackend.js::L2752-L2794::69",
+      "frontend/src/services/mockBackend.js::L2791-L2837::70",
+      "frontend/src/services/mockBackend.js::L2830-L2878::71",
+      "frontend/src/services/mockBackend.js::L2872-L2921::72",
+      "frontend/src/services/mockBackend.js::L2916-L2961::73",
+      "frontend/src/services/mockBackend.js::L2956-L2994::74",
+      "frontend/src/services/mockBackend.js::L2990-L3035::75",
+      "frontend/src/services/mockBackend.js::L3031-L3074::76",
+      "frontend/src/services/mockBackend.js::L3069-L3104::77",
+      "frontend/src/services/mockBackend.js::L3101-L3147::78",
+      "frontend/src/services/mockBackend.js::L3143-L3185::79",
+      "frontend/src/services/mockBackend.js::L3181-L3214::80",
+      "frontend/src/services/mockBackend.js::L3210-L3250::81",
+      "frontend/src/services/mockBackend.js::L3244-L3292::82",
+      "frontend/src/services/mockBackend.js::L3287-L3326::83",
+      "frontend/src/services/mockBackend.js::L3320-L3366::84",
+      "frontend/src/services/mockBackend.js::L3361-L3409::85",
+      "frontend/src/services/mockBackend.js::L3403-L3449::86",
+      "frontend/src/services/mockBackend.js::L3446-L3489::87",
+      "frontend/src/services/mockBackend.js::L3482-L3524::88",
+      "frontend/src/services/mockBackend.js::L3521-L3548::89",
+      "frontend/src/services/mockBackend.js::L3547-L3583::90",
+      "frontend/src/services/mockBackend.js::L3581-L3628::91",
+      "frontend/src/services/mockBackend.js::L3623-L3674::92",
+      "frontend/src/services/mockBackend.js::L3667-L3708::93",
+      "frontend/src/services/mockBackend.js::L3703-L3753::94",
+      "frontend/src/services/mockBackend.js::L3746-L3788::95",
+      "frontend/src/services/mockBackend.js::L3783-L3828::96",
+      "frontend/src/services/mockBackend.js::L3823-L3862::97",
+      "frontend/src/services/mockBackend.js::L3860-L3901::98",
+      "frontend/src/services/mockBackend.js::L3896-L3929::99",
+      "frontend/src/services/mockBackend.js::L3923-L3963::100",
+      "frontend/src/services/mockBackend.js::L3958-L3997::101",
+      "frontend/src/services/mockBackend.js::L3994-L4027::102",
+      "frontend/src/services/mockBackend.js::L4024-L4060::103",
+      "frontend/src/services/mockBackend.js::L4056-L4103::104",
+      "frontend/src/services/mockBackend.js::L4098-L4135::105",
+      "frontend/src/services/mockBackend.js::L4131-L4179::106",
+      "frontend/src/services/mockBackend.js::L4174-L4224::107",
+      "frontend/src/services/mockBackend.js::L4216-L4270::108",
+      "frontend/src/services/mockBackend.js::L4265-L4305::109",
+      "frontend/src/services/mockBackend.js::L4302-L4347::110",
+      "frontend/src/services/mockBackend.js::L4343-L4389::111",
+      "frontend/src/services/mockBackend.js::L4382-L4445::112",
+      "frontend/src/services/mockBackend.js::L4434-L4479::113",
+      "frontend/src/services/mockBackend.js::L4474-L4508::114",
+      "frontend/src/services/mockBackend.js::L4505-L4551::115",
+      "frontend/src/services/mockBackend.js::L4546-L4577::116",
+      "frontend/src/services/mockBackend.js::L4574-L4614::117",
+      "frontend/src/services/mockBackend.js::L4608-L4656::118",
+      "frontend/src/services/mockBackend.js::L4651-L4691::119",
+      "frontend/src/services/mockBackend.js::L4686-L4722::120",
+      "frontend/src/services/mockBackend.js::L4721-L4759::121",
+      "frontend/src/services/mockBackend.js::L4753-L4789::122",
+      "frontend/src/services/mockBackend.js::L4783-L4822::123",
+      "frontend/src/services/mockBackend.js::L4819-L4852::124",
+      "frontend/src/services/mockBackend.js::L4850-L4886::125",
+      "frontend/src/services/mockBackend.js::L4884-L4928::126",
+      "frontend/src/services/mockBackend.js::L4923-L4962::127",
+      "frontend/src/services/mockBackend.js::L4959-L5005::128",
+      "frontend/src/services/mockBackend.js::L5001-L5041::129",
+      "frontend/src/services/mockBackend.js::L5035-L5082::130",
+      "frontend/src/services/mockBackend.js::L5076-L5110::131",
+      "frontend/src/services/mockBackend.js::L5108-L5155::132",
+      "frontend/src/services/mockBackend.js::L5151-L5165::133"
+    ]
+  },
+  "frontend/src/services/smsApi.js": {
+    "hash": "db800d1ac27011681033946673ef3a9a851b43954012b5db67b9828c830fda85",
+    "area": "frontend-services",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/services/smsApi.js::L1-L52::0",
+      "frontend/src/services/smsApi.js::L47-L91::1",
+      "frontend/src/services/smsApi.js::L86-L136::2",
+      "frontend/src/services/smsApi.js::L133-L152::3"
+    ]
+  },
+  "frontend/src/services/supabaseAdapter.js": {
+    "hash": "16d24ec077388d1698502876452c7ab7cadc4a614e8390bfb8f78300194bae3b",
+    "area": "frontend-services",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/services/supabaseAdapter.js::L1-L72::0",
+      "frontend/src/services/supabaseAdapter.js::L66-L132::1",
+      "frontend/src/services/supabaseAdapter.js::L117-L177::2",
+      "frontend/src/services/supabaseAdapter.js::L171-L221::3",
+      "frontend/src/services/supabaseAdapter.js::L218-L277::4",
+      "frontend/src/services/supabaseAdapter.js::L272-L285::5"
+    ]
+  },
+  "frontend/src/services/supabaseClient.js": {
+    "hash": "6f7adafba431ac720dd28652f619e2d8463d82726b9f074223529c0431f3627a",
+    "area": "frontend-services",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/services/supabaseClient.js::L1-L21::0"
+    ]
+  },
+  "frontend/src/utils/authLockout.js": {
+    "hash": "b5449bd7b9675cd706311cf619be2f60d7c3be5aee2c841c817d07a653a365f7",
+    "area": "frontend-utils",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/utils/authLockout.js::L1-L53::0"
+    ]
+  },
+  "frontend/src/utils/exportUtils.js": {
+    "hash": "49afbdda1f0055b74af509db17ac495bde889ad968e1f57360d15f04b8078fc7",
+    "area": "frontend-utils",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/utils/exportUtils.js::L1-L54::0",
+      "frontend/src/utils/exportUtils.js::L48-L73::1"
+    ]
+  },
+  "frontend/src/utils/formatters.js": {
+    "hash": "58b3e55fc2055258d27b660732622d7e1937fd52f6556ff818de07a771990ea3",
+    "area": "frontend-utils",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/utils/formatters.js::L1-L40::0"
+    ]
+  },
+  "frontend/src/utils/productImages.js": {
+    "hash": "f9b1aa9ca1205b9b8306683f30d86fbf6a1bfa82a787766d5d6d9e1b6b492c34",
+    "area": "frontend-utils",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/utils/productImages.js::L1-L32::0",
+      "frontend/src/utils/productImages.js::L29-L44::1",
+      "frontend/src/utils/productImages.js::L43-L55::2",
+      "frontend/src/utils/productImages.js::L54-L67::3",
+      "frontend/src/utils/productImages.js::L63-L77::4",
+      "frontend/src/utils/productImages.js::L77-L91::5",
+      "frontend/src/utils/productImages.js::L90-L110::6",
+      "frontend/src/utils/productImages.js::L107-L133::7",
+      "frontend/src/utils/productImages.js::L132-L153::8",
+      "frontend/src/utils/productImages.js::L149-L171::9",
+      "frontend/src/utils/productImages.js::L169-L192::10",
+      "frontend/src/utils/productImages.js::L191-L215::11",
+      "frontend/src/utils/productImages.js::L213-L244::12",
+      "frontend/src/utils/productImages.js::L240-L251::13"
+    ]
+  },
+  "frontend/src/utils/voiceAssistant.js": {
+    "hash": "f82c089b182466621699b44aa84c41e14e862a48934959f966c0244c5e51232e",
+    "area": "frontend-utils",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/utils/voiceAssistant.js::L1-L42::0",
+      "frontend/src/utils/voiceAssistant.js::L37-L72::1"
+    ]
+  },
+  "frontend/src/components/IntroSplashOverlay.jsx": {
+    "hash": "9e93c3076b8b3f49d106be31cdf4658f50b10a7d3f2e405e5a52ca732992e1ba",
+    "area": "frontend-components",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/components/IntroSplashOverlay.jsx::L1-L51::0",
+      "frontend/src/components/IntroSplashOverlay.jsx::L48-L89::1"
+    ]
+  },
+  "frontend/src/modules/expenses/ExpenseDashboardTab.jsx": {
+    "hash": "5c8ea6cc31c9b6fb16fec1ee7194bf64e05b8285ab608a3a050b47401ce78383",
+    "area": "frontend-module",
+    "module": "expenses",
+    "chunk_ids": [
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L1-L64::0",
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L60-L105::1",
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L102-L142::2",
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L137-L172::3",
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L166-L204::4",
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L198-L235::5",
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L232-L267::6",
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L264-L294::7",
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L292-L316::8",
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L313-L344::9",
+      "frontend/src/modules/expenses/ExpenseDashboardTab.jsx::L341-L357::10"
+    ]
+  },
+  "frontend/src/modules/expenses/ExpenseFormModal.jsx": {
+    "hash": "65629aa13b0c9badad95be75510976b3eface17db591dfd1defa366b9920bcad",
+    "area": "frontend-module",
+    "module": "expenses",
+    "chunk_ids": [
+      "frontend/src/modules/expenses/ExpenseFormModal.jsx::L1-L54::0",
+      "frontend/src/modules/expenses/ExpenseFormModal.jsx::L52-L101::1",
+      "frontend/src/modules/expenses/ExpenseFormModal.jsx::L94-L166::2",
+      "frontend/src/modules/expenses/ExpenseFormModal.jsx::L155-L198::3",
+      "frontend/src/modules/expenses/ExpenseFormModal.jsx::L193-L240::4",
+      "frontend/src/modules/expenses/ExpenseFormModal.jsx::L235-L278::5",
+      "frontend/src/modules/expenses/ExpenseFormModal.jsx::L274-L319::6",
+      "frontend/src/modules/expenses/ExpenseFormModal.jsx::L313-L348::7",
+      "frontend/src/modules/expenses/ExpenseFormModal.jsx::L345-L384::8"
+    ]
+  },
+  "frontend/src/modules/expenses/expenseService.js": {
+    "hash": "97ffdc5a5ee3fa1d89af50eb2a5b94eb1a217509430ed16298337961ffa1206d",
+    "area": "frontend-module",
+    "module": "expenses",
+    "chunk_ids": [
+      "frontend/src/modules/expenses/expenseService.js::L1-L26::0",
+      "frontend/src/modules/expenses/expenseService.js::L22-L66::1",
+      "frontend/src/modules/expenses/expenseService.js::L59-L121::2",
+      "frontend/src/modules/expenses/expenseService.js::L112-L151::3",
+      "frontend/src/modules/expenses/expenseService.js::L146-L183::4",
+      "frontend/src/modules/expenses/expenseService.js::L180-L208::5"
+    ]
+  },
+  "frontend/src/modules/expenses/ExpensesPage.jsx": {
+    "hash": "7a03b59a150f5aac3ff4971698810ad96acea2ab333ff1388e3c73120b434b45",
+    "area": "frontend-module",
+    "module": "expenses",
+    "chunk_ids": [
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L1-L62::0",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L56-L98::1",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L92-L149::2",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L144-L192::3",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L187-L230::4",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L226-L273::5",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L269-L313::6",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L309-L359::7",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L351-L400::8",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L392-L448::9",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L441-L491::10",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L483-L533::11",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L527-L579::12",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L576-L604::13",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L602-L624::14",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L622-L649::15",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L644-L679::16",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L676-L698::17",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L694-L722::18",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L720-L760::19",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L754-L808::20",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L803-L852::21",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L845-L898::22",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L895-L910::23",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L908-L942::24",
+      "frontend/src/modules/expenses/ExpensesPage.jsx::L939-L955::25"
+    ]
+  },
+  "frontend/src/modules/expenses/ExpenseTabsExtra.jsx": {
+    "hash": "43adc1541596c184d4e40bdeceee4aaf8b90242bd0ccec3dee028f2650309708",
+    "area": "frontend-module",
+    "module": "expenses",
+    "chunk_ids": [
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L1-L59::0",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L52-L97::1",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L94-L122::2",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L119-L167::3",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L164-L182::4",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L178-L207::5",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L202-L229::6",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L227-L269::7",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L263-L296::8",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L294-L326::9",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L322-L361::10",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L357-L398::11",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L396-L432::12",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L422-L464::13",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L459-L488::14",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L486-L514::15",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L512-L539::16",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L536-L555::17",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L554-L579::18",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L579-L606::19",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L605-L646::20",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L638-L670::21",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L668-L699::22",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L697-L725::23",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L723-L762::24",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L760-L793::25",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L789-L818::26",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L815-L842::27",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L839-L872::28",
+      "frontend/src/modules/expenses/ExpenseTabsExtra.jsx::L870-L903::29"
+    ]
+  },
+  "frontend/src/modules/storefront/TerminalKioskPage.jsx": {
+    "hash": "e9df503dac18d36b8c1f4f57f5710dbbf5dfff710d8f373bf087bd49a812978d",
+    "area": "frontend-module",
+    "module": "storefront",
+    "chunk_ids": [
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L1-L48::0",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L45-L100::1",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L93-L147::2",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L140-L186::3",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L182-L222::4",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L216-L267::5",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L263-L300::6",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L297-L329::7",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L326-L359::8",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L356-L393::9",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L392-L422::10",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L417-L454::11",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L448-L480::12",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L478-L505::13",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L501-L533::14",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L528-L567::15",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L564-L599::16",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L595-L629::17",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L626-L658::18",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L655-L682::19",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L680-L714::20",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L710-L741::21",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L738-L770::22",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L767-L797::23",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L792-L829::24",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L826-L857::25",
+      "frontend/src/modules/storefront/TerminalKioskPage.jsx::L853-L881::26"
+    ]
+  },
+  "frontend/src/modules/suppliers/SupplierProductDiagram.jsx": {
+    "hash": "00625e76da55af11a26c28ccd5c0bc6c85ed3d76543f88cbd2a492927b00c9b9",
+    "area": "frontend-module",
+    "module": "suppliers",
+    "chunk_ids": [
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L1-L63::0",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L58-L103::1",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L97-L137::2",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L134-L168::3",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L164-L195::4",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L192-L220::5",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L218-L252::6",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L248-L281::7",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L277-L304::8",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L302-L326::9",
+      "frontend/src/modules/suppliers/SupplierProductDiagram.jsx::L323-L363::10"
+    ]
+  },
+  "frontend/src/pages/LoginPage.jsx": {
+    "hash": "274c035cab6446368f2194dbc4ececcf2dd6719876eb9b1771569caeec3f3b1d",
+    "area": "frontend-pages",
+    "module": "frontend",
+    "chunk_ids": [
+      "frontend/src/pages/LoginPage.jsx::L1-L43::0",
+      "frontend/src/pages/LoginPage.jsx::L37-L88::1",
+      "frontend/src/pages/LoginPage.jsx::L85-L123::2",
+      "frontend/src/pages/LoginPage.jsx::L119-L155::3",
+      "frontend/src/pages/LoginPage.jsx::L152-L183::4",
+      "frontend/src/pages/LoginPage.jsx::L181-L222::5",
+      "frontend/src/pages/LoginPage.jsx::L213-L254::6",
+      "frontend/src/pages/LoginPage.jsx::L251-L290::7",
+      "frontend/src/pages/LoginPage.jsx::L285-L323::8",
+      "frontend/src/pages/LoginPage.jsx::L321-L358::9",
+      "frontend/src/pages/LoginPage.jsx::L351-L387::10"
+    ]
+  }
+}

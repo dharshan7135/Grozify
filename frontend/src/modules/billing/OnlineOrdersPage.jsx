@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { DataTable } from '../../components/ui/DataTable';
 import { Modal } from '../../components/ui/Modal';
+import { PickingModal } from '../../components/sms/PickingModal';
 
 const ORDER_TONE = {
   PENDING: 'warning',
@@ -31,6 +32,7 @@ export function OnlineOrdersPage({ embedded = false }) {
   const [statusFilter, setStatusFilter] = useState('');
 
   const [selected, setSelected] = useState(null);
+  const [pickingOrder, setPickingOrder] = useState(null);
   const [deliveryForm, setDeliveryForm] = useState({ deliveryPersonName: '', deliveryPersonPhone: '' });
   const [updating, setUpdating] = useState(false);
 
@@ -236,6 +238,7 @@ export function OnlineOrdersPage({ embedded = false }) {
                   Invoice Generated: <strong className="font-mono-num">{selected.sale.invoiceNumber}</strong> (Stock Deducted)
                 </div>
                 <div className="flex gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => setPickingOrder(selected.orderNumber)}>Pick Items</Button>
                   <Button variant="secondary" size="sm" onClick={() => window.print()}>
                     <Printer className="h-3.5 w-3.5" /> {t('billing.printBill')}
                   </Button>
@@ -291,6 +294,7 @@ export function OnlineOrdersPage({ embedded = false }) {
           </div>
         )}
       </Modal>
+      <PickingModal open={Boolean(pickingOrder)} onClose={() => setPickingOrder(null)} initialParams={pickingOrder ? { orderNumber: pickingOrder } : null} />
     </div>
   );
 }
