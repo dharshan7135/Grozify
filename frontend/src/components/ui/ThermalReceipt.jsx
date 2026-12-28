@@ -1,4 +1,5 @@
 import { formatDateIN, formatTime12 } from '../../utils/formatters';
+import { parseRackInfo } from '../../modules/inventory/rackMap/rackMapUtils';
 
 function numberToIndianWords(num) {
   const n = Math.round(Number(num || 0));
@@ -40,6 +41,17 @@ export function ThermalReceipt({ sale, settings }) {
 
   const items = sale.items || [];
   const totalQty = items.reduce((s, it) => s + Number(it.quantity || 0), 0);
+  const uniqueRacks = Array.from(
+    new Set(
+      items
+        .map((it) => {
+          const info = parseRackInfo(it.product || it);
+          if (info.isAssigned) return info.shelfCode ? `${info.rackLabel} (${info.shelfCode})` : info.rackLabel;
+          return null;
+        })
+        .filter(Boolean)
+    )
+  );
   const subTotalWithTax = Number(sale.subtotal || 0) + Number(sale.taxAmount || 0) + Number(sale.freightCharges || 0);
   const roundOffVal = Number(sale.roundOff || 0);
   const totalAmount = Number(sale.totalAmount || 0);
@@ -126,25 +138,34 @@ export function ThermalReceipt({ sale, settings }) {
         <table className="w-full text-[10px] border-collapse">
           <thead>
             <tr className="border-b border-neutral-800 font-bold">
-              <th className="py-1 text-left w-7">S.No</th>
-              <th className="py-1 text-left">Item</th>
-              <th className="py-1 text-right w-10">Qty</th>
-              <th className="py-1 text-right w-12">MRP</th>
-              <th className="py-1 text-right w-10">Disc</th>
-              <th className="py-1 text-right w-14">Amount</th>
+              <th className="py-1 text-left w-6">S.No</th>
+              <th className="py-1 text-left">Item / Rack</th>
+              <th className="py-1 text-right w-9">Qty</th>
+              <th className="py-1 text-right w-11">MRP</th>
+              <th className="py-1 text-right w-9">Disc</th>
+              <th className="py-1 text-right w-13">Amount</th>
             </tr>
           </thead>
           <tbody>
             {items.map((it, idx) => {
               const mrp = Number(it.product?.mrp || it.unitPrice || 0);
               const hsn = it.product?.hsnCode || '-';
+              const rackInfo = parseRackInfo(it.product || it);
+              const rackDisplay = rackInfo.isAssigned
+                ? rackInfo.shelfCode
+                  ? `${rackInfo.rackLabel} · ${rackInfo.shelfCode}`
+                  : rackInfo.rackLabel
+                : it.rackNo || it.rack || it.product?.rackNo || it.product?.rack || '—';
               return (
                 <tr key={it.id || idx} className="border-b border-dotted border-neutral-300 last:border-b-0">
                   <td className="py-1 align-top font-mono-num">{idx + 1}</td>
                   <td className="py-1 pr-1 align-top">
-                    <div className="font-semibold leading-tight">{it.product?.name || 'Item'}</div>
+                    <div className="font-semibold leading-tight">{it.product?.name || it.productName || 'Item'}</div>
                     <div className="text-[9px] text-neutral-700 font-mono-num">
                       HSN:{hsn} GST:{Number(it.taxRate || 0)}%
+                    </div>
+                    <div className="text-[9px] font-bold text-black font-mono-num">
+                      Rack No: {rackDisplay}
                     </div>
                   </td>
                   <td className="py-1 align-top text-right font-mono-num">{Number(it.quantity).toFixed(2)}</td>
@@ -156,6 +177,11 @@ export function ThermalReceipt({ sale, settings }) {
             })}
           </tbody>
         </table>
+        {uniqueRacks.length > 0 && (
+          <div className="mt-1.5 pt-1 border-t border-dotted border-neutral-500 text-[9px] font-mono-num font-bold text-neutral-900">
+            RACK SUMMARY: {uniqueRacks.join(' | ')}
+          </div>
+        )}
       </div>
 
       {/* Sub Total & Round off */}

@@ -19,6 +19,8 @@ import {
   Maximize2,
   Minimize2,
   RotateCcw,
+  Mic,
+  ScanText,
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
@@ -29,6 +31,8 @@ import { downloadSaleInvoicePdf, exportTableToPdf } from '../../utils/exportUtil
 import { LanguageToggle } from '../../components/ui/LanguageToggle';
 import { Button } from '../../components/ui/Button';
 import { ThermalReceipt } from '../../components/ui/ThermalReceipt';
+import { KioskVoiceAssistantModal } from './components/KioskVoiceAssistantModal';
+import { HandwrittenListScannerModal } from './components/HandwrittenListScannerModal';
 
 export function TerminalKioskPage() {
   const toast = useToast();
@@ -47,6 +51,8 @@ export function TerminalKioskPage() {
   const [dispensedSale, setDispensedSale] = useState(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [fullscreenDisplay, setFullscreenDisplay] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
@@ -130,6 +136,41 @@ export function TerminalKioskPage() {
       });
     });
   }, []);
+
+  const applyScannedItems = useCallback(
+    (entries, openCheckoutAfter = false) => {
+      if (!entries?.length) return;
+      setTray((prev) => {
+        const next = [...prev];
+        entries.forEach(({ product, quantity }) => {
+          const maxStock = Number(product.availableStock || quantity || 1);
+          const idx = next.findIndex((x) => x.product.id === product.id);
+          if (idx >= 0) {
+            next[idx] = {
+              ...next[idx],
+              quantity: Math.min(next[idx].quantity + quantity, maxStock),
+            };
+          } else {
+            next.push({
+              product,
+              slotNo: product.slotNo || '01',
+              quantity: Math.min(quantity, maxStock),
+            });
+          }
+        });
+        return next;
+      });
+      toast.success(
+        lang === 'ta'
+          ? `${entries.length} பொருட்கள் பட்டியலில் இருந்து சேர்க்கப்பட்டன`
+          : `Added ${entries.length} item${entries.length > 1 ? 's' : ''} from scanned list`
+      );
+      if (openCheckoutAfter) {
+        setCheckoutOpen(true);
+      }
+    },
+    [lang, toast]
+  );
 
   const handleSlotEnter = () => {
     const clean = slotInput.padStart(2, '0');
@@ -339,7 +380,7 @@ export function TerminalKioskPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <LanguageToggle compact />
                 <button
                   type="button"
@@ -539,8 +580,30 @@ export function TerminalKioskPage() {
               )}
             </div>
 
-            {/* Bottom Full-Width Green Action Bar */}
-            <div className="p-3 border-t border-[#DDDAA6] bg-[#FFFCDD] shrink-0">
+            {/* Bottom Full-Width Quick Assist + Green Action Bar */}
+            <div className="p-3 border-t border-[#DDDAA6] bg-[#FFFCDD] space-y-2 shrink-0">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setVoiceOpen(true)}
+                  className="py-2 px-3 rounded-xl border border-[#15291D] bg-[#FFFFF5] hover:bg-[#F2F6C8] text-[#15291D] font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Mic className="h-4 w-4 text-emerald-700 shrink-0" />
+                  <span className="truncate">
+                    {lang === 'ta' ? 'குரல் மூலம் சேர்' : 'Voice Assistant'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScannerOpen(true)}
+                  className="py-2 px-3 rounded-xl border border-[#15291D] bg-[#F2F6C8] hover:bg-[#D4E664] text-[#15291D] font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <ScanText className="h-4 w-4 text-[#15291D] shrink-0" />
+                  <span className="truncate">
+                    {lang === 'ta' ? 'கையெழுத்து பட்டியல் ஸ்கேன்' : 'Scan Handwritten List'}
+                  </span>
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -819,6 +882,37 @@ export function TerminalKioskPage() {
                 </div>
               </div>
             )}
+
+            {/* In-Screen Overlay 4: Full Self-Service Kiosk Voice Assistant */}
+            <KioskVoiceAssistantModal
+              open={voiceOpen}
+              onClose={() => setVoiceOpen(false)}
+              lang={lang}
+              products={catalog.products}
+              categories={catalog.categories}
+              tray={tray}
+              totalAmount={totalAmount}
+              productName={productName}
+              categoryName={categoryName}
+              onAddProduct={(p) => addProductToTray({ ...p, slotNo: p.slotNo || '01' })}
+              onRemoveProduct={(productId) => updateTrayQty(productId, 0)}
+              onClearTray={() => setTray([])}
+              onFilterCategory={(catId) => setSelectedCategory(catId)}
+              onSearch={(q) => setSearch(q)}
+              onCheckout={() => setCheckoutOpen(true)}
+              onSetPayMethod={(m) => setPayMethod(m)}
+              onOpenScanner={() => setScannerOpen(true)}
+            />
+
+            {/* In-Screen Overlay 5: Handwritten List Scanner (OCR → Bill) */}
+            <HandwrittenListScannerModal
+              open={scannerOpen}
+              onClose={() => setScannerOpen(false)}
+              lang={lang}
+              products={catalog.products}
+              productName={productName}
+              onApplyItems={applyScannedItems}
+            />
           </div>
         </div>
 

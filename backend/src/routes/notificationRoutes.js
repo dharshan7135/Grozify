@@ -154,14 +154,31 @@ router.post('/scan', async (req, res, next) => {
 
     for (const p of products) {
       const stock = computeProductStock(p.batches);
-      if (stock.availableStock <= Number(p.minStockLevel)) {
+      if (stock.availableStock < 5 || stock.availableStock <= Number(p.minStockLevel)) {
+        const belowFive = stock.availableStock < 5;
         await createNotification({
           category: 'LOW_STOCK',
-          severity: stock.availableStock === 0 ? 'CRITICAL' : 'WARNING',
-          title: stock.availableStock === 0 ? `Out of stock: ${p.name}` : `Low stock: ${p.name}`,
-          message: `${p.name} (${p.sku}) has ${stock.availableStock} left (Min: ${Number(p.minStockLevel)}).`,
+          severity: stock.availableStock === 0 || belowFive ? 'CRITICAL' : 'WARNING',
+          title:
+            stock.availableStock === 0
+              ? `Out of stock: ${p.name}`
+              : belowFive
+              ? `Critical low stock (<5): ${p.name} (${stock.availableStock} left)`
+              : `Low stock: ${p.name}`,
+          message: belowFive
+            ? `URGENT OWNER ALERT: ${p.name} (${p.sku}) has only ${stock.availableStock} left (below 5). Please order from the best-price supplier.`
+            : `${p.name} (${p.sku}) has ${stock.availableStock} left (Min: ${Number(p.minStockLevel)}).`,
           entityType: 'PRODUCT',
           entityId: p.id,
+          metadata: {
+            productId: p.id,
+            productName: p.name,
+            sku: p.sku,
+            availableQty: stock.availableStock,
+            threshold: 5,
+            isBelowFive: belowFive,
+            action: 'ORDER_FROM_SUPPLIER',
+          },
         });
         generated += 1;
       }

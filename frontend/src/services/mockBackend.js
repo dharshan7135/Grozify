@@ -1690,19 +1690,37 @@ function dispatchRequest(config) {
 
   if (method === 'POST' && path === '/notifications/scan') {
     requireStaff(db, config);
-    const lowProducts = db.products.filter((p) => p.isActive).map((p) => enrichProduct(db, p)).filter((p) => p.isLowStock);
+    const lowProducts = db.products
+      .filter((p) => p.isActive)
+      .map((p) => enrichProduct(db, p))
+      .filter((p) => p.isLowStock || Number(p.availableStock || 0) < 5);
     const exp = computeExpiryData(db);
     const cred = computeCreditData(db);
 
-    lowProducts.slice(0, 8).forEach((p) => {
+    lowProducts.slice(0, 12).forEach((p) => {
+      const belowFive = Number(p.availableStock || 0) < 5;
       pushInboxNotification(db, {
         category: 'LOW_STOCK',
-        severity: p.availableStock === 0 ? 'CRITICAL' : 'WARNING',
-        title: p.availableStock === 0 ? `Out of stock: ${p.name}` : `Low stock: ${p.name}`,
-        message: `${p.name} (${p.sku}) has ${p.availableStock} ${p.unit?.shortCode || ''} left (min: ${p.minStockLevel}).`,
+        severity: p.availableStock === 0 || belowFive ? 'CRITICAL' : 'WARNING',
+        title:
+          p.availableStock === 0
+            ? `Out of stock: ${p.name}`
+            : belowFive
+            ? `Critical low stock (<5): ${p.name} (${p.availableStock} left)`
+            : `Low stock: ${p.name}`,
+        message: belowFive
+          ? `URGENT OWNER ALERT: ${p.name} (${p.sku}) has only ${p.availableStock} ${p.unit?.shortCode || ''} left (below 5). Please order from the best-price supplier.`
+          : `${p.name} (${p.sku}) has ${p.availableStock} ${p.unit?.shortCode || ''} left (min: ${p.minStockLevel}).`,
         entityType: 'PRODUCT',
         entityId: p.id,
-        metadata: { productId: p.id, productName: p.name, supplierId: p.suppliers?.[0]?.id || null },
+        metadata: {
+          productId: p.id,
+          productName: p.name,
+          availableQty: p.availableStock,
+          threshold: 5,
+          isBelowFive: belowFive,
+          supplierId: p.suppliers?.[0]?.id || null,
+        },
       });
     });
 

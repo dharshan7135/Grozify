@@ -56,6 +56,14 @@ export function DashboardPage() {
   const { hasPermission } = useAuth();
   const { t, lang, productName, categoryName } = useLanguage();
   const [data, setData] = useState(null);
+  const [expenseSummary, setExpenseSummary] = useState({
+    today: 0,
+    thisMonth: 0,
+    lastMonth: 0,
+    allTime: 0,
+    thisMonthLabel: '',
+    lastMonthLabel: '',
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('overview'); // overview | financials | operations
@@ -65,8 +73,25 @@ export function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get('/analytics/dashboard');
+      const [res, expRes] = await Promise.all([
+        api.get('/analytics/dashboard'),
+        api.get('/expenses').catch(() => ({ data: { data: [] } })),
+      ]);
       setData(res.data.data);
+      const exps = (expRes.data?.data || []).filter((e) => e.status !== 'CANCELLED' && e.status !== 'REJECTED');
+      const now = new Date();
+      const todayKey = now.toISOString().slice(0, 10);
+      const thisKey = todayKey.slice(0, 7);
+      const lastDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const lastKey = `${lastDate.getFullYear()}-${String(lastDate.getMonth() + 1).padStart(2, '0')}`;
+      setExpenseSummary({
+        today: exps.filter((e) => String(e.expenseDate || '').slice(0, 10) === todayKey).reduce((s, e) => s + Number(e.amount || 0), 0),
+        thisMonth: exps.filter((e) => String(e.expenseDate || '').slice(0, 7) === thisKey).reduce((s, e) => s + Number(e.amount || 0), 0),
+        lastMonth: exps.filter((e) => String(e.expenseDate || '').slice(0, 7) === lastKey).reduce((s, e) => s + Number(e.amount || 0), 0),
+        allTime: exps.reduce((s, e) => s + Number(e.amount || 0), 0),
+        thisMonthLabel: now.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+        lastMonthLabel: lastDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+      });
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load dashboard'));
     } finally {
@@ -337,6 +362,51 @@ export function DashboardPage() {
       {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
         <>
+          {/* Total Expenses Summary (Last Month vs This Month) */}
+          <div className="erp-card p-4 space-y-3 border-l-4" style={{ borderLeftColor: 'var(--color-ink)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Wallet className="h-4 w-4 shrink-0" style={{ color: 'var(--color-accent-text)' }} />
+                <div>
+                  <h2 className="text-sm font-bold">Total Expenses Overview</h2>
+                  <p className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+                    Last month vs this month store expenses at a glance
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {expenseSummary.lastMonth > 0 && (
+                  <Badge tone={expenseSummary.thisMonth > expenseSummary.lastMonth ? 'danger' : 'success'}>
+                    {expenseSummary.thisMonth > expenseSummary.lastMonth
+                      ? `▲ +${Math.round(((expenseSummary.thisMonth - expenseSummary.lastMonth) / expenseSummary.lastMonth) * 100)}% vs Last Month`
+                      : `▼ ${Math.round(((expenseSummary.thisMonth - expenseSummary.lastMonth) / expenseSummary.lastMonth) * 100)}% vs Last Month`}
+                  </Badge>
+                )}
+                <Link to="/expenses" className="text-xs font-semibold hover:underline inline-flex items-center gap-1" style={{ color: 'var(--color-accent-text)' }}>
+                  Open Expenses <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <Link to="/expenses" className="erp-card-subtle p-3 hover:bg-[var(--color-surface-hover)]">
+                <div style={{ color: 'var(--color-ink-muted)' }}>Last Month ({expenseSummary.lastMonthLabel || 'Prev'})</div>
+                <div className="font-mono-num text-base font-extrabold mt-0.5">{formatINR(expenseSummary.lastMonth)}</div>
+              </Link>
+              <Link to="/expenses" className="erp-card-subtle p-3 hover:bg-[var(--color-surface-hover)]">
+                <div style={{ color: 'var(--color-ink-muted)' }}>This Month ({expenseSummary.thisMonthLabel || 'Curr'})</div>
+                <div className="font-mono-num text-base font-extrabold mt-0.5">{formatINR(expenseSummary.thisMonth)}</div>
+              </Link>
+              <Link to="/expenses" className="erp-card-subtle p-3 hover:bg-[var(--color-surface-hover)]">
+                <div style={{ color: 'var(--color-ink-muted)' }}>Today&apos;s Expenses</div>
+                <div className="font-mono-num text-base font-extrabold mt-0.5">{formatINR(expenseSummary.today)}</div>
+              </Link>
+              <Link to="/expenses" className="erp-card-subtle p-3 hover:bg-[var(--color-surface-hover)]">
+                <div style={{ color: 'var(--color-ink-muted)' }}>All-Time Total Expenses</div>
+                <div className="font-mono-num text-base font-extrabold mt-0.5">{formatINR(expenseSummary.allTime)}</div>
+              </Link>
+            </div>
+          </div>
+
           {/* Stock Health & Supplier Order Pipeline Summaries */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="erp-card p-4">

@@ -135,6 +135,7 @@ export function SuppliersPage() {
   const [search, setSearch] = useState('');
   const [boardSupplierId, setBoardSupplierId] = useState('');
   const [historyStatusFilter, setHistoryStatusFilter] = useState('');
+  const [supplierSortMode, setSupplierSortMode] = useState('best_score');
   const [draggedOrderId, setDraggedOrderId] = useState(null);
   const [dropTargetCol, setDropTargetCol] = useState(null);
 
@@ -706,18 +707,137 @@ export function SuppliersPage() {
     });
   }, [activeOrders, boardSupplierId, search]);
 
+  // Compute per-supplier best-price, fulfillment & value score metrics
+  const supplierMetricsById = useMemo(() => {
+    const productById = new Map(products.map((p) => [p.id, p]));
+    const costSamplesBySup = new Map();
+    const poStatsBySup = new Map();
+
+    orders.forEach((po) => {
+      if (!po.supplierId || po.status === 'DELETED' || po.status === 'CANCELLED') return;
+      const key = String(po.supplierId);
+      const stat = poStatsBySup.get(key) || { total: 0, verified: 0 };
+      stat.total += 1;
+      const st = getTrackingStatus(po);
+      if (st === 'VERIFIED' || st === 'RECEIVED') stat.verified += 1;
+      poStatsBySup.set(key, stat);
+
+      (po.items || []).forEach((it) => {
+        const cost = Number(it.unitCost || 0);
+        if (cost > 0) {
+          const list = costSamplesBySup.get(key) || [];
+          list.push(cost);
+          costSamplesBySup.set(key, list);
+        }
+      });
+    });
+
+    const raw = suppliers.map((s) => {
+      const key = String(s.id);
+      const poCosts = costSamplesBySup.get(key) || [];
+      const linkedCosts = (s.suppliedProducts || [])
+        .map((sp) => {
+          const p = productById.get(sp.productId);
+          return Number(sp.unitCost ?? sp.purchasePrice ?? p?.purchasePrice ?? p?.costPrice ?? 0);
+        })
+        .filter((c) => c > 0);
+      const allCosts = poCosts.length ? poCosts : linkedCosts;
+      const avgUnitCost = allCosts.length
+        ? allCosts.reduce((sum, c) => sum + c, 0) / allCosts.length
+        : 0;
+      const poStat = poStatsBySup.get(key) || { total: 0, verified: 0 };
+      const fulfillmentPct = poStat.total ? Math.round((poStat.verified / poStat.total) * 100) : 75;
+      const productCount = (s.suppliedProducts || []).length;
+      return { id: s.id, avgUnitCost, fulfillmentPct, productCount };
+    });
+
+    const maxCost = Math.max(1, ...raw.map((r) => r.avgUnitCost));
+    const maxProds = Math.max(1, ...raw.map((r) => r.productCount));
+    const result = {};
+
+    raw.forEach((r) => {
+      const priceScore = r.avgUnitCost > 0 ? Math.max(0, 100 - (r.avgUnitCost / maxCost) * 45) : 55;
+      const coverageScore = (r.productCount / maxProds) * 100;
+      const valueScore = Math.round(priceScore * 0.45 + r.fulfillmentPct * 0.35 + coverageScore * 0.2);
+      result[r.id] = {
+        avgUnitCost: r.avgUnitCost,
+        fulfillmentPct: r.fulfillmentPct,
+        productCount: r.productCount,
+        valueScore,
+      };
+    });
+    return result;
+  }, [suppliers, orders, products]);
+
+  // Best-price supplier finder for any product
+  const getBestSuppliersForProduct = (product) => {
+    if (!product) return [];
+    const candidates = [];
+    suppliers.forEach((s) => {
+      const linked = (s.suppliedProducts || []).find((sp) => String(sp.productId) === String(product.id));
+      let poCost = 0;
+      orders.forEach((po) => {
+        if (String(po.supplierId) !== String(s.id) || po.status === 'DELETED') return;
+        const item = (po.items || []).find((it) => String(it.productId) === String(product.id));
+        if (item && Number(item.unitCost || 0) > 0) {
+          poCost = Number(item.unitCost);
+        }
+      });
+      if (linked || poCost > 0) {
+        const unitCost =
+          poCost ||
+          Number(linked?.unitCost ?? linked?.purchasePrice ?? product.purchasePrice ?? product.sellingPrice ?? 0);
+        candidates.push({
+          supplier: s,
+          unitCost,
+          score: supplierMetricsById[s.id]?.valueScore || 50,
+          fulfillmentPct: supplierMetricsById[s.id]?.fulfillmentPct || 75,
+        });
+      }
+    });
+    if (candidates.length === 0 && suppliers.length > 0) {
+      // Fallback: show top scored suppliers
+      return [...suppliers]
+        .sort((a, b) => (supplierMetricsById[b.id]?.valueScore || 0) - (supplierMetricsById[a.id]?.valueScore || 0))
+        .slice(0, 2)
+        .map((s) => ({
+          supplier: s,
+          unitCost: Number(product.purchasePrice ?? product.sellingPrice ?? 0),
+          score: supplierMetricsById[s.id]?.valueScore || 50,
+          fulfillmentPct: supplierMetricsById[s.id]?.fulfillmentPct || 75,
+        }));
+    }
+    return candidates.sort((a, b) => a.unitCost - b.unitCost || b.score - a.score);
+  };
+
   const filteredSuppliers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return suppliers;
-    return suppliers.filter(
-      (s) =>
-        s.businessName.toLowerCase().includes(q) ||
-        s.supplierCode.toLowerCase().includes(q) ||
-        (s.phone || '').includes(q) ||
-        (s.contactPerson || '').toLowerCase().includes(q) ||
-        (s.suppliedProducts || []).some((sp) => sp.name.toLowerCase().includes(q))
-    );
-  }, [suppliers, search]);
+    const list = !q
+      ? [...suppliers]
+      : suppliers.filter(
+          (s) =>
+            s.businessName.toLowerCase().includes(q) ||
+            s.supplierCode.toLowerCase().includes(q) ||
+            (s.phone || '').includes(q) ||
+            (s.contactPerson || '').toLowerCase().includes(q) ||
+            (s.suppliedProducts || []).some((sp) => sp.name.toLowerCase().includes(q))
+        );
+    list.sort((a, b) => {
+      const ma = supplierMetricsById[a.id] || { valueScore: 0, avgUnitCost: 0, productCount: 0 };
+      const mb = supplierMetricsById[b.id] || { valueScore: 0, avgUnitCost: 0, productCount: 0 };
+      if (supplierSortMode === 'lowest_price') {
+        const ca = ma.avgUnitCost > 0 ? ma.avgUnitCost : Number.MAX_SAFE_INTEGER;
+        const cb = mb.avgUnitCost > 0 ? mb.avgUnitCost : Number.MAX_SAFE_INTEGER;
+        return ca - cb;
+      }
+      if (supplierSortMode === 'most_products') return mb.productCount - ma.productCount;
+      if (supplierSortMode === 'payment_terms') return Number(b.paymentTermsDays || 0) - Number(a.paymentTermsDays || 0);
+      if (supplierSortMode === 'lowest_due') return Number(a.outstandingAmount || 0) - Number(b.outstandingAmount || 0);
+      if (supplierSortMode === 'name') return a.businessName.localeCompare(b.businessName);
+      return mb.valueScore - ma.valueScore;
+    });
+    return list;
+  }, [suppliers, search, supplierSortMode, supplierMetricsById]);
 
   const filteredHistoryOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -764,7 +884,14 @@ export function SuppliersPage() {
     return products.filter((p) => ids.has(p.id));
   }, [products, selectedOrderSupplier, showAllProductsInOrder]);
 
-  const lowStockProducts = useMemo(() => products.filter((p) => p.isLowStock), [products]);
+  const lowStockProducts = useMemo(
+    () => products.filter((p) => p.isLowStock || Number(p.availableStock ?? p.stock ?? 0) < 5),
+    [products]
+  );
+  const criticalBelowFiveProducts = useMemo(
+    () => products.filter((p) => Number(p.availableStock ?? p.stock ?? 0) < 5),
+    [products]
+  );
 
   const supplierColumns = [
     {
@@ -788,6 +915,27 @@ export function SuppliersPage() {
           <div className="font-mono-num" style={{ color: 'var(--color-ink-muted)' }}>{r.phone}</div>
         </div>
       ),
+    },
+    {
+      key: 'valueScore',
+      label: 'Price & Best Value',
+      render: (r) => {
+        const m = supplierMetricsById[r.id] || { valueScore: 0, avgUnitCost: 0, fulfillmentPct: 0 };
+        const isTop = filteredSuppliers[0]?.id === r.id && filteredSuppliers.length > 1;
+        return (
+          <div className="space-y-0.5 text-xs">
+            <div className="flex items-center gap-1.5">
+              <Badge tone={m.valueScore >= 75 ? 'success' : m.valueScore >= 55 ? 'warning' : 'neutral'}>
+                Score {m.valueScore}/100
+              </Badge>
+              {isTop && <Badge tone="accent">Best Pick</Badge>}
+            </div>
+            <div className="font-mono-num text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+              {m.avgUnitCost > 0 ? `Avg ${formatINR(m.avgUnitCost)}` : 'No cost data'} · {m.fulfillmentPct}% fulfilled
+            </div>
+          </div>
+        );
+      },
     },
     {
       key: 'suppliedProducts',
@@ -1397,7 +1545,123 @@ export function SuppliersPage() {
       {/* TAB 2: SUPPLIERS & PRODUCTS */}
       {activeTab === 'suppliers' && (
         <div className="space-y-3">
-          <div className="flex items-center justify-end">
+          {/* Critical Stock (< 5) Owner Alert & Best-Price Supplier Recommendation */}
+          {criticalBelowFiveProducts.length > 0 && (
+            <div
+              className="erp-card p-3.5 border-l-4 space-y-2.5"
+              style={{ borderLeftColor: '#DC2626', backgroundColor: 'var(--color-danger-soft)' }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+                  <div>
+                    <div className="text-xs font-extrabold text-rose-800 dark:text-rose-200">
+                      OWNER ALERT: {criticalBelowFiveProducts.length} Product{criticalBelowFiveProducts.length > 1 ? 's' : ''} Below 5 Qty — Order Now
+                    </div>
+                    <div className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+                      Best-price suppliers ranked automatically below. Click WhatsApp to send order message to the owner/supplier.
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => setLowStockModalOpen(true)}
+                >
+                  View All Low Stock ({criticalBelowFiveProducts.length})
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+                {criticalBelowFiveProducts.slice(0, 3).map((p) => {
+                  const bestList = getBestSuppliersForProduct(p);
+                  const best = bestList[0];
+                  const qtyLeft = Number(p.availableStock ?? p.stock ?? 0);
+                  const reorderMsg = `URGENT REORDER ALERT (<5 qty): ${productName(p)} (${p.sku}) has only ${qtyLeft} left. Best supplier: ${best?.supplier?.businessName || 'Unassigned'} @ ${formatINR(best?.unitCost || 0)}. Please order 20 units.`;
+                  const waLinks = buildSupplierMessageLinks(best?.supplier?.phone || '7373382999', reorderMsg);
+                  return (
+                    <div
+                      key={p.id}
+                      className="rounded-xl border p-2.5 flex flex-col gap-1.5"
+                      style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold truncate">{productName(p)}</div>
+                          <div className="text-[10px] font-mono-num" style={{ color: 'var(--color-ink-muted)' }}>
+                            {p.sku} · Stock: <strong className="text-rose-600">{qtyLeft} left</strong>
+                          </div>
+                        </div>
+                        <Badge tone="danger">&lt; 5 Qty</Badge>
+                      </div>
+                      {best && (
+                        <div className="text-[11px] flex items-center justify-between gap-2">
+                          <span className="truncate">
+                            Best: <strong>{best.supplier.businessName}</strong>
+                          </span>
+                          <span className="font-mono-num font-bold text-emerald-700 shrink-0">
+                            {formatINR(best.unitCost)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1.5 pt-1">
+                        {best && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOrderForm({
+                                supplierId: String(best.supplier.id),
+                                trackingStatus: 'TO_ORDER',
+                                expectedDate: '',
+                                notes: `Auto-reorder alert: stock below 5 (${qtyLeft} left)`,
+                                items: [
+                                  {
+                                    productId: String(p.id),
+                                    orderedQty: 20,
+                                    unitCost: Number(best.unitCost || 0),
+                                    taxRate: Number(p.taxRate || 5),
+                                  },
+                                ],
+                              });
+                              setOrderModalOpen(true);
+                            }}
+                            className="flex-1 px-2 py-1 rounded-lg text-[10px] font-bold bg-[#15291D] text-[#D4E664] cursor-pointer hover:brightness-110"
+                          >
+                            + Order 20
+                          </button>
+                        )}
+                        <a
+                          href={waLinks.whatsappUrl || waLinks.smsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                        >
+                          <Send className="h-3 w-3" /> Msg
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold" style={{ color: 'var(--color-ink-muted)' }}>
+                Sort Best Supplier By:
+              </span>
+              <select
+                value={supplierSortMode}
+                onChange={(e) => setSupplierSortMode(e.target.value)}
+                className="erp-input text-xs py-1.5 px-2.5 w-auto"
+              >
+                <option value="best_score">Best Overall (Price + Quality + Coverage)</option>
+                <option value="lowest_price">Lowest Avg Price (Best Price)</option>
+                <option value="most_products">Most Products Supplied</option>
+                <option value="payment_terms">Best Payment Terms (Days)</option>
+                <option value="lowest_due">Lowest Pending Due</option>
+                <option value="name">Supplier Name (A–Z)</option>
+              </select>
+            </div>
             <div
               className="inline-flex p-1 rounded-xl border gap-1"
               style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}

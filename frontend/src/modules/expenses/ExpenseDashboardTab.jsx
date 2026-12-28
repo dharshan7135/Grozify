@@ -56,6 +56,17 @@ export function ExpenseDashboardTab({
       .filter((e) => String(e.expenseDate || '').slice(0, 7) === currentMonthKey)
       .reduce((s, e) => s + Number(e.amount || 0), 0);
 
+    const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const lastMonthKey = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, '0')}`;
+    const lastMonthLabel = lastMonthDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    const thisMonthLabel = now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    const lastMonthTotal = valid
+      .filter((e) => String(e.expenseDate || '').slice(0, 7) === lastMonthKey)
+      .reduce((s, e) => s + Number(e.amount || 0), 0);
+    const allTimeTotal = valid.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const momDiff = monthTotal - lastMonthTotal;
+    const momPct = lastMonthTotal > 0 ? Math.round((momDiff / lastMonthTotal) * 100) : null;
+
     const fyTotal = valid
       .filter((e) => new Date(e.expenseDate || 0) >= fyStart)
       .reduce((s, e) => s + Number(e.amount || 0), 0);
@@ -86,6 +97,12 @@ export function ExpenseDashboardTab({
     return {
       todayTotal,
       monthTotal,
+      lastMonthTotal,
+      lastMonthLabel,
+      thisMonthLabel,
+      allTimeTotal,
+      momDiff,
+      momPct,
       fyTotal,
       approvedTotal,
       pendingTotal,
@@ -162,6 +179,46 @@ export function ExpenseDashboardTab({
 
   return (
     <div className="space-y-5">
+      {/* Total Expenses Month-over-Month Comparison Summary */}
+      <div className="erp-card p-4 space-y-3 border-l-4" style={{ borderLeftColor: '#15291D' }}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="font-display font-bold text-sm">Total Expenses Summary (Last Month vs This Month)</div>
+            <div className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+              Quick comparison of store spending across months
+            </div>
+          </div>
+          {metrics.momPct !== null && (
+            <Badge tone={metrics.momDiff > 0 ? 'danger' : 'success'}>
+              {metrics.momDiff > 0 ? `▲ +${metrics.momPct}% vs Last Month` : `▼ ${metrics.momPct}% vs Last Month`}
+            </Badge>
+          )}
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div className="rounded-xl p-3 border" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
+            <div className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>Last Month ({metrics.lastMonthLabel})</div>
+            <div className="font-mono-num text-lg font-extrabold mt-0.5">{formatINR(metrics.lastMonthTotal)}</div>
+          </div>
+          <div className="rounded-xl p-3 border" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
+            <div className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>This Month ({metrics.thisMonthLabel})</div>
+            <div className="font-mono-num text-lg font-extrabold mt-0.5">{formatINR(metrics.monthTotal)}</div>
+          </div>
+          <div className="rounded-xl p-3 border" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
+            <div className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>Difference (This − Last)</div>
+            <div
+              className="font-mono-num text-lg font-extrabold mt-0.5"
+              style={{ color: metrics.momDiff > 0 ? 'var(--color-danger)' : 'var(--color-success)' }}
+            >
+              {metrics.momDiff >= 0 ? `+${formatINR(metrics.momDiff)}` : formatINR(metrics.momDiff)}
+            </div>
+          </div>
+          <div className="rounded-xl p-3 border" style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-border)' }}>
+            <div className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>All-Time Total Expenses</div>
+            <div className="font-mono-num text-lg font-extrabold mt-0.5">{formatINR(metrics.allTimeTotal)}</div>
+          </div>
+        </div>
+      </div>
+
       {/* 9 Dynamic KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
         {kpiCards.map((k) => {

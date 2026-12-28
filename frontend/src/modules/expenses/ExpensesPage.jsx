@@ -555,7 +555,7 @@ export function ExpensesPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               style={{
                 backgroundColor: active ? 'var(--color-active-bg)' : 'transparent',
                 color: active ? 'var(--color-active-fg)' : 'var(--color-ink-muted)',

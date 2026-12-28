@@ -551,19 +551,47 @@ export function NotificationsPage() {
                 )}
 
                 {selected.category === 'LOW_STOCK' && (
-                  <div className="erp-card-subtle p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span>
-                      {lang === 'ta'
-                        ? 'சப்ளையரிடம் இந்த பொருளுக்கு உடனடியாக ஆர்டர் செய்யலாம்.'
-                        : 'Raise a restock order directly with the responsible supplier or inspect low stock.'}
-                    </span>
-                    <div className="flex gap-2">
+                  <div
+                    className="erp-card-subtle p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs border-l-4"
+                    style={{
+                      borderLeftColor:
+                        selected.severity === 'CRITICAL' || selected.metadata?.isBelowFive
+                          ? '#DC2626'
+                          : '#D97706',
+                    }}
+                  >
+                    <div className="space-y-0.5">
+                      {(selected.severity === 'CRITICAL' || selected.metadata?.isBelowFive) && (
+                        <div className="font-extrabold text-rose-700 dark:text-rose-300">
+                          {lang === 'ta'
+                            ? 'அவசர உரிமையாளர் எச்சரிக்கை (< 5 அளவு)'
+                            : 'URGENT OWNER ALERT (Below 5 Qty)'}
+                        </div>
+                      )}
+                      <span>
+                        {lang === 'ta'
+                          ? 'சிறந்த விலை சப்ளையரிடம் இந்த பொருளுக்கு உடனடியாக ஆர்டர் செய்யலாம்.'
+                          : 'Raise a restock order directly with the best-price supplier or notify the owner on WhatsApp.'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href={`https://wa.me/917373382999?text=${encodeURIComponent(
+                          `OWNER LOW STOCK ALERT: ${selected.title}\n${selected.message}\nPlease order from the best-price supplier.`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Button variant="secondary" size="sm">
+                          {lang === 'ta' ? 'உரிமையாளர் செய்தி' : 'WhatsApp Owner'}
+                        </Button>
+                      </a>
                       <Link to="/inventory?lowStockOnly=true">
                         <Button variant="secondary" size="sm">{lang === 'ta' ? 'குறைந்த இருப்பு' : 'View Low Stock'}</Button>
                       </Link>
-                      <Link to="/suppliers?newOrder=1">
+                      <Link to="/suppliers?tab=suppliers">
                         <Button size="sm">
-                          {lang === 'ta' ? 'சப்ளையரிடம் ஆர்டர் செய்' : 'Order from Supplier'} <ArrowRight className="h-3.5 w-3.5" />
+                          {lang === 'ta' ? 'சிறந்த சப்ளையர் ஆர்டர்' : 'Best Supplier & Order'} <ArrowRight className="h-3.5 w-3.5" />
                         </Button>
                       </Link>
                     </div>

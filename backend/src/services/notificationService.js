@@ -85,15 +85,34 @@ async function checkAndEmitLowStockAlert(productId, tx = prisma) {
     0
   );
 
-  if (totalAvailable <= Number(product.minStockLevel)) {
+  const threshold = Math.max(5, Number(product.minStockLevel || 0));
+  if (totalAvailable < 5 || totalAvailable <= Number(product.minStockLevel)) {
+    const isCritical = totalAvailable === 0 || totalAvailable < 5;
     return createNotification(
       {
         category: 'LOW_STOCK',
-        severity: totalAvailable === 0 ? 'CRITICAL' : 'WARNING',
-        title: totalAvailable === 0 ? `Out of stock: ${product.name}` : `Low stock: ${product.name}`,
-        message: `${product.name} (${product.sku}) has ${totalAvailable} remaining (min level: ${Number(product.minStockLevel)}).`,
+        severity: isCritical ? 'CRITICAL' : 'WARNING',
+        title:
+          totalAvailable === 0
+            ? `Out of stock: ${product.name}`
+            : totalAvailable < 5
+            ? `Critical low stock (<5): ${product.name} (${totalAvailable} left)`
+            : `Low stock: ${product.name}`,
+        message:
+          totalAvailable < 5
+            ? `URGENT OWNER ALERT: ${product.name} (${product.sku}) has only ${totalAvailable} left (below 5). Please order from the best-price supplier immediately.`
+            : `${product.name} (${product.sku}) has ${totalAvailable} remaining (min level: ${threshold}).`,
         entityType: 'PRODUCT',
         entityId: product.id,
+        metadata: {
+          productId: product.id,
+          productName: product.name,
+          sku: product.sku,
+          availableQty: totalAvailable,
+          threshold: 5,
+          isBelowFive: totalAvailable < 5,
+          action: 'ORDER_FROM_SUPPLIER',
+        },
       },
       tx
     );
