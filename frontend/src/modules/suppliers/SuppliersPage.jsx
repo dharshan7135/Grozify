@@ -46,6 +46,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 const TRACKING_COLUMNS = [
   {
     key: 'TO_ORDER',
+    emoji: '📝',
     title: 'To Order',
     subtitle: 'Products that need to be ordered from the supplier',
     tone: 'neutral',
@@ -57,6 +58,7 @@ const TRACKING_COLUMNS = [
   },
   {
     key: 'DELIVERY_IN_PROGRESS',
+    emoji: '🚚',
     title: 'Delivery in Progress',
     subtitle: 'Orders placed and waiting for supplier delivery',
     tone: 'warning',
@@ -68,6 +70,7 @@ const TRACKING_COLUMNS = [
   },
   {
     key: 'RECEIVED',
+    emoji: '📦',
     title: 'Received',
     subtitle: 'Products delivered by supplier, awaiting check',
     tone: 'info',
@@ -79,6 +82,7 @@ const TRACKING_COLUMNS = [
   },
   {
     key: 'VERIFIED',
+    emoji: '✅',
     title: 'Verified',
     subtitle: 'Checked and confirmed by the shopkeeper',
     tone: 'success',
@@ -189,6 +193,7 @@ export function SuppliersPage() {
   const [waModalOpen, setWaModalOpen] = useState(false);
   const [waStatus, setWaStatus] = useState({ connected: false, qrDataUrl: null, pairingCode: null, ownerPhone: '917373382999' });
   const [waLoading, setWaLoading] = useState(false);
+  const [visualOrder, setVisualOrder] = useState(null);
 
   const switchTab = (nextTab) => {
     setActiveTab(nextTab);
@@ -438,7 +443,7 @@ export function SuppliersPage() {
     }
     setSaving(true);
     try {
-      await api.post('/purchases', {
+      const res = await api.post('/purchases', {
         supplierId: Number(orderForm.supplierId),
         trackingStatus: orderForm.trackingStatus,
         expectedDate: orderForm.expectedDate || null,
@@ -450,8 +455,12 @@ export function SuppliersPage() {
           taxRate: Number(it.taxRate),
         })),
       });
+      const createdOrder = res.data?.data;
       toast.success(`Stock order created in "${TRACKING_META[orderForm.trackingStatus]?.title}"`);
       setOrderModalOpen(false);
+      if (createdOrder) {
+        triggerSupplierPoNotification(createdOrder, createdOrder.trackingStatus || orderForm.trackingStatus);
+      }
       await loadAll();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -1190,10 +1199,9 @@ export function SuppliersPage() {
           role="tablist"
         >
           {[
-            { id: 'board', label: t('suppliers.tabs.board'), icon: Kanban },
-            { id: 'visual', label: t('suppliers.tabs.visual') || 'Visual Tracking', icon: Truck },
-            { id: 'suppliers', label: t('suppliers.tabs.suppliers'), icon: Users },
-            { id: 'history', label: t('suppliers.tabs.history'), icon: History },
+            { id: 'board', label: `${t('suppliers.tabs.board')}`, icon: Kanban },
+            { id: 'suppliers', label: `${t('suppliers.tabs.suppliers')}`, icon: Users },
+            { id: 'history', label: `${t('suppliers.tabs.history')}`, icon: History },
           ].map((tb) => {
             const Icon = tb.icon;
             const active = activeTab === tb.id;
@@ -1259,11 +1267,10 @@ export function SuppliersPage() {
         </div>
       </div>
 
-      {/* TAB 1: JIRA-LIKE 4-STATUS ORDER TRACKING BOARD */}
-      {activeTab === 'board' && (
+      {/* TAB 1: JIRA-LIKE 4-STATUS ORDER TRACKING BOARD (WITH PER-PO VISUAL TRACKING DROPDOWN) */}
+      {(activeTab === 'board' || activeTab === 'visual') && (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
           {TRACKING_COLUMNS.map((col) => {
-            const Icon = col.icon;
             const colOrders = filteredBoardOrders.filter((o) => getTrackingStatus(o) === col.key);
             const colTotal = colOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
             const isDropActive = dropTargetCol === col.key;
@@ -1306,7 +1313,7 @@ export function SuppliersPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 font-display text-sm font-bold">
-                      <Icon className="h-4 w-4" />
+                      <span aria-hidden="true">{col.emoji}</span>
                       <span>{t(`suppliers.stages.${col.key}`)}</span>
                     </div>
                     <Badge tone={col.tone}>{colOrders.length}</Badge>
@@ -1429,10 +1436,25 @@ export function SuppliersPage() {
 
                           {order.expectedDate && col.key !== 'VERIFIED' && (
                             <div className="flex items-center gap-1 text-[10px]" style={{ color: 'var(--color-ink-muted)' }}>
-                              <Clock className="h-3 w-3" />
+                              <span>📅</span>
                               Expected: {formatDateIN(order.expectedDate)}
                             </div>
                           )}
+
+                          {/* Visual Workflow Popup Trigger Button */}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            className="w-full justify-between"
+                            onClick={() => setVisualOrder(order)}
+                          >
+                            <span className="flex items-center gap-1.5">
+                              <span>📊</span>
+                              <span>Visual Workflow</span>
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Button>
 
                           {/* Card Footer Actions */}
                           <div className="pt-2 border-t flex flex-wrap items-center justify-between gap-1.5" style={{ borderColor: 'var(--color-border)' }}>
@@ -1518,28 +1540,6 @@ export function SuppliersPage() {
             );
           })}
         </div>
-      )}
-
-      {/* TAB 1B: VISUAL TRACKING */}
-      {activeTab === 'visual' && (
-        <VisualTrackingSection
-          columns={TRACKING_COLUMNS}
-          orders={filteredBoardOrders}
-          loading={loading}
-          movingOrderId={movingOrderId}
-          hasWritePermission={hasPermission('purchases.write')}
-          getTrackingStatus={getTrackingStatus}
-          onMoveOrderStatus={moveOrderStatus}
-          onInspectOrder={setSelectedOrder}
-          onDownloadPdf={downloadPoPdf}
-          onDeleteOrder={setDeletePoTarget}
-          onClearAllVerified={clearAllVerifiedOrders}
-          clearingVerified={saving}
-          onNewOrder={() => openPlaceOrderModal()}
-          t={t}
-          productName={productName}
-          unitCode={unitCode}
-        />
       )}
 
       {/* TAB 2: SUPPLIERS & PRODUCTS */}
@@ -2336,6 +2336,278 @@ export function SuppliersPage() {
             )}
           </div>
         )}
+      </Modal>
+
+      {/* MODAL: RICH VISUAL WORKFLOW FOR SELECTED PO */}
+      <Modal
+        open={Boolean(visualOrder)}
+        onClose={() => setVisualOrder(null)}
+        title={visualOrder ? `📊 Visual Workflow — ${visualOrder.poNumber}` : 'Visual Workflow'}
+        size="lg"
+      >
+        {(() => {
+          const liveOrder = visualOrder
+            ? orders.find((o) => o.id === visualOrder.id) || visualOrder
+            : null;
+          if (!liveOrder) return null;
+          const stageKey = getTrackingStatus(liveOrder);
+          const stageIdx = Math.max(0, TRACKING_COLUMNS.findIndex((c) => c.key === stageKey));
+          const activeCol = TRACKING_COLUMNS[stageIdx] || TRACKING_COLUMNS[0];
+          const progressPct = Math.round((stageIdx / (TRACKING_COLUMNS.length - 1)) * 100);
+          const items = liveOrder.items || [];
+          const totalOrd = items.reduce((s, it) => s + Number(it.orderedQty || 0), 0);
+          const totalRec = stageKey === 'VERIFIED'
+            ? totalOrd
+            : items.reduce((s, it) => s + Number(it.receivedQty || 0), 0);
+          const hasUnrec = items.some((it) => Number(it.orderedQty || 0) > Number(it.receivedQty || 0));
+          const canEdit = hasPermission('purchases.write');
+
+          return (
+            <div className="space-y-5">
+              {/* Amazon / Swiggy-style Live Status Banner */}
+              <div
+                className="rounded-2xl border p-4 space-y-3"
+                style={{ backgroundColor: activeCol.headerBg, borderColor: activeCol.accentBorder }}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-accent)' }}>
+                      <span>{activeCol.emoji}</span>
+                      <span>LIVE TRACKING · {liveOrder.poNumber}</span>
+                    </div>
+                    <h3 className="font-display text-lg font-extrabold tracking-tight">
+                      {stageKey === 'TO_ORDER'
+                        ? 'Order Drafted — Ready to Send to Supplier'
+                        : stageKey === 'DELIVERY_IN_PROGRESS'
+                        ? 'On the Way from Supplier'
+                        : stageKey === 'RECEIVED'
+                        ? 'Delivered to Store — Awaiting Verification'
+                        : 'Verified & Added to Store Inventory'}
+                    </h3>
+                    <p className="text-xs" style={{ color: 'var(--color-ink-muted)' }}>
+                      {liveOrder.expectedDate && stageKey !== 'VERIFIED'
+                        ? `Expected Delivery: ${formatDateIN(liveOrder.expectedDate)} · `
+                        : ''}
+                      Ordered on {formatDateIN(liveOrder.orderDate)}
+                    </p>
+                  </div>
+                  <div className="text-right rounded-xl px-3.5 py-2 border" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}>
+                    <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: 'var(--color-ink-muted)' }}>
+                      PO Bill Total
+                    </div>
+                    <div className="font-mono-num text-lg font-extrabold">{formatINR(liveOrder.totalAmount)}</div>
+                    <div className="text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+                      {totalRec}/{totalOrd} units
+                    </div>
+                  </div>
+                </div>
+
+                {/* Swiggy-style Route Strip: Supplier ---> Store */}
+                <div
+                  className="rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+                >
+                  <div className="flex items-center gap-2 font-semibold">
+                    <span>🏭</span>
+                    <span>{liveOrder.supplier?.businessName || 'Supplier'}</span>
+                    {liveOrder.supplier?.phone && (
+                      <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-ink-muted)' }}>
+                        ({liveOrder.supplier.phone})
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] font-bold tracking-widest" style={{ color: 'var(--color-accent)' }}>
+                    • • • • 🚚 • • • • ▶
+                  </div>
+                  <div className="flex items-center gap-1.5 font-semibold">
+                    <span>🏪</span>
+                    <span>Sree Murugan Stores</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Amazon / Swiggy Vertical Step-by-Step Tracking Timeline */}
+              <div className="erp-card p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--color-ink-muted)' }}>
+                    📍 Order Timeline (Click any stage to update)
+                  </span>
+                  <span className="font-mono-num text-xs font-bold" style={{ color: 'var(--color-accent)' }}>
+                    {progressPct === 0 ? '25' : progressPct}% Complete
+                  </span>
+                </div>
+                <div className="space-y-0">
+                  {TRACKING_COLUMNS.map((stCol, sIdx) => {
+                    const isCurrent = sIdx === stageIdx;
+                    const isDone = sIdx < stageIdx || (stageKey === 'VERIFIED' && sIdx === stageIdx);
+                    const isLast = sIdx === TRACKING_COLUMNS.length - 1;
+                    const stepTimestamp =
+                      stCol.key === 'TO_ORDER'
+                        ? formatDateIN(liveOrder.orderDate)
+                        : stCol.key === 'DELIVERY_IN_PROGRESS' && liveOrder.approvedAt
+                        ? formatDateIN(liveOrder.approvedAt)
+                        : stCol.key === 'VERIFIED' && liveOrder.verifiedAt
+                        ? formatDateIN(liveOrder.verifiedAt)
+                        : null;
+                    return (
+                      <div key={stCol.key} className="flex items-stretch gap-3">
+                        {/* Vertical Connector & Node */}
+                        <div className="flex flex-col items-center w-7 shrink-0">
+                          <button
+                            type="button"
+                            disabled={!canEdit}
+                            onClick={() => moveOrderStatus(liveOrder, stCol.key, false)}
+                            className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all cursor-pointer disabled:opacity-60 ${
+                              isCurrent ? 'ring-4 ring-emerald-500/20 scale-105' : ''
+                            }`}
+                            style={{
+                              backgroundColor: isDone || isCurrent ? '#16a34a' : 'var(--color-surface)',
+                              borderColor: isDone || isCurrent ? '#16a34a' : 'var(--color-border-strong)',
+                              color: isDone || isCurrent ? '#ffffff' : 'var(--color-ink-muted)',
+                            }}
+                            title={`Move to ${stCol.title}`}
+                          >
+                            {isDone ? '✓' : stCol.emoji}
+                          </button>
+                          {!isLast && (
+                            <div
+                              className="w-0.5 flex-1 my-1 min-h-[24px]"
+                              style={{
+                                backgroundColor: sIdx < stageIdx ? '#16a34a' : 'var(--color-border-strong)',
+                              }}
+                            />
+                          )}
+                        </div>
+
+                        {/* Stage Details Row */}
+                        <button
+                          type="button"
+                          disabled={!canEdit}
+                          onClick={() => moveOrderStatus(liveOrder, stCol.key, false)}
+                          className="flex-1 text-left pb-4 pt-0.5 cursor-pointer disabled:opacity-70 group"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-sm font-bold group-hover:underline">
+                              {stCol.emoji} {stCol.title}
+                            </span>
+                            <span
+                              className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                              style={{
+                                backgroundColor: isCurrent
+                                  ? 'var(--color-accent-soft)'
+                                  : isDone
+                                  ? 'var(--color-success-soft)'
+                                  : 'var(--color-surface-subtle)',
+                                color: isCurrent || isDone ? 'var(--color-accent)' : 'var(--color-ink-muted)',
+                              }}
+                            >
+                              {isDone ? 'Completed' : isCurrent ? 'Current Stage' : 'Upcoming'}
+                              {stepTimestamp ? ` · ${stepTimestamp}` : ''}
+                            </span>
+                          </div>
+                          <p className="text-xs mt-0.5" style={{ color: 'var(--color-ink-muted)' }}>
+                            {stCol.subtitle}
+                          </p>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Detailed Itemized Delivery Progress */}
+              <div className="space-y-2">
+                <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--color-ink-muted)' }}>
+                  📦 Itemized Receipt &amp; Pricing Breakdown
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+                  {items.map((it) => {
+                    const ordQ = Number(it.orderedQty || 0);
+                    const recQ = stageKey === 'VERIFIED' ? ordQ : Number(it.receivedQty || 0);
+                    const itemPct = ordQ > 0 ? Math.min(100, Math.round((recQ / ordQ) * 100)) : 0;
+                    return (
+                      <div
+                        key={it.id}
+                        className="rounded-xl border p-3 space-y-2"
+                        style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface-subtle)' }}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="text-xs font-bold leading-snug">{productName(it.product)}</div>
+                          <div className="font-mono-num text-xs font-bold shrink-0">
+                            {formatINR(Number(it.unitCost || 0) * ordQ)}
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between text-xs" style={{ color: 'var(--color-ink-muted)' }}>
+                          <span>Ordered: <strong>{ordQ}</strong> · Received: <strong>{recQ}</strong></span>
+                          <span className="font-mono-num font-bold">{itemPct}%</span>
+                        </div>
+                        <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--color-surface)' }}>
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                              width: `${itemPct}%`,
+                              backgroundColor: itemPct >= 100 ? '#16a34a' : 'var(--color-accent)',
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Action Footer */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => downloadPoPdf(liveOrder)}>
+                    📄 Download PO Bill (PDF)
+                  </Button>
+                  {canEdit && stageKey !== 'VERIFIED' && !hasStockAddedToInventory(liveOrder) && (
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      onClick={() => {
+                        setVisualOrder(null);
+                        setDeletePoTarget(liveOrder);
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete PO
+                    </Button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {stageKey === 'VERIFIED' && canEdit && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        moveOrderStatus(liveOrder, 'VERIFIED_CLEARED', false);
+                        setVisualOrder(null);
+                      }}
+                    >
+                      <XCircle className="h-3.5 w-3.5" style={{ color: 'var(--color-danger)' }} /> Clear from Board
+                    </Button>
+                  )}
+                  {stageKey === 'RECEIVED' && hasUnrec && canEdit && (
+                    <Button size="sm" onClick={() => moveOrderStatus(liveOrder, 'VERIFIED', true)}>
+                      ✅ Verify &amp; Add Stock
+                    </Button>
+                  )}
+                  {canEdit && activeCol.nextStatus && !(stageKey === 'RECEIVED' && hasUnrec) && (
+                    <Button size="sm" onClick={() => moveOrderStatus(liveOrder, activeCol.nextStatus, false)}>
+                      {activeCol.nextStatus === 'DELIVERY_IN_PROGRESS'
+                        ? '🚚 Place Order'
+                        : activeCol.nextStatus === 'RECEIVED'
+                        ? '📦 Mark Received'
+                        : '✅ Verify Order'}{' '}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
 
       {/* MODAL: PLACE STOCK ORDER */}
