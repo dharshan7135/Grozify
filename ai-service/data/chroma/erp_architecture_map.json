@@ -372,6 +372,69 @@
       "requires_confirmation": false,
       "required_permission": "settings.manage",
       "description": "Read current Sree Murugan Stores ERP settings (store name, GSTIN, invoice prefix, loyalty rate, alert thresholds)."
+    },
+    {
+      "name": "get_dashboard_overview",
+      "module": "dashboard",
+      "requires_confirmation": false,
+      "required_permission": "dashboard.view",
+      "description": "Get complete live store KPIs: today's sales, profit, low-stock count, expiry alerts, pending online orders, and unread notifications."
+    },
+    {
+      "name": "get_quotations",
+      "module": "quotations",
+      "requires_confirmation": false,
+      "required_permission": "pos.access",
+      "description": "List or search customer price quotations."
+    },
+    {
+      "name": "create_quotation",
+      "module": "quotations",
+      "requires_confirmation": true,
+      "required_permission": "pos.access",
+      "description": "Create a customer price quotation without deducting stock (requires owner confirmation)."
+    },
+    {
+      "name": "create_supplier",
+      "module": "suppliers",
+      "requires_confirmation": true,
+      "required_permission": "suppliers.write",
+      "description": "Register a new supplier/vendor in Supplier Management (requires owner confirmation)."
+    },
+    {
+      "name": "clear_verified_purchase_orders",
+      "module": "suppliers",
+      "requires_confirmation": true,
+      "required_permission": "purchases.write",
+      "description": "Clear all Verified POs from the Supplier Kanban board while keeping them in Order History (requires owner confirmation)."
+    },
+    {
+      "name": "get_categories_and_brands",
+      "module": "inventory",
+      "requires_confirmation": false,
+      "required_permission": "products.view",
+      "description": "List all product categories, brands, and units configured in the store."
+    },
+    {
+      "name": "create_category",
+      "module": "inventory",
+      "requires_confirmation": true,
+      "required_permission": "products.write",
+      "description": "Add a new product category to the catalog (requires owner confirmation)."
+    },
+    {
+      "name": "get_employees_summary",
+      "module": "employees",
+      "requires_confirmation": false,
+      "required_permission": "employees.view",
+      "description": "List store employees, their roles, and today's attendance summary."
+    },
+    {
+      "name": "mark_employee_attendance",
+      "module": "employees",
+      "requires_confirmation": true,
+      "required_permission": "employees.manage",
+      "description": "Mark today's attendance status (PRESENT, ABSENT, HALF_DAY, LEAVE) for an employee (requires owner confirmation)."
     }
   ],
   "codebase_modules": {
@@ -452,7 +515,8 @@
       "backend/src/supabase/pickingService.js",
       "backend/src/supabase/smsGateway.js",
       "backend/src/supabase/supabaseApi.js",
-      "backend/src/supabase/supabaseDb.js"
+      "backend/src/supabase/supabaseDb.js",
+      "backend/src/supabase/whatsappRelay.js"
     ],
     "utils": [
       "backend/src/utils/apiResponse.js",
@@ -479,6 +543,7 @@
       "docs/PROJECT_OVERVIEW.md",
       "docs/SINGLE_COMMAND_STARTUP.md",
       "docs/SMS_SETUP.md",
+      "docs/TO IMPLEMENT MODULES.md",
       "docs/UI.md"
     ],
     "frontend": [
@@ -517,6 +582,7 @@
       "frontend/src/utils/exportUtils.js",
       "frontend/src/utils/formatters.js",
       "frontend/src/utils/productImages.js",
+      "frontend/src/utils/supplierMessaging.js",
       "frontend/src/utils/voiceAssistant.js"
     ],
     "admin": [
@@ -570,6 +636,8 @@
       "frontend/src/modules/storefront/components/CartDrawer.jsx",
       "frontend/src/modules/storefront/components/CategoryRail.jsx",
       "frontend/src/modules/storefront/components/CustomerAuthModal.jsx",
+      "frontend/src/modules/storefront/components/HandwrittenListScannerModal.jsx",
+      "frontend/src/modules/storefront/components/KioskVoiceAssistantModal.jsx",
       "frontend/src/modules/storefront/components/ProductCard.jsx",
       "frontend/src/modules/storefront/components/ProductQuickViewModal.jsx",
       "frontend/src/modules/storefront/components/QuantityStepper.jsx",

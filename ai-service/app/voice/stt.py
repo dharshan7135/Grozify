@@ -1,3 +1,4 @@
+import re
 import shutil
 import subprocess
 import tempfile
@@ -94,8 +95,10 @@ class SpeechToTextEngine:
             if cli and model_bin:
                 lang_flag = language_hint if language_hint in {"en", "ta"} else "auto"
                 base_prompt = (
-                    "Sree Murugan Stores ERP, Supplier Management, Billing, Inventory, Purchase Order, "
-                    "To Order, Delivery in Progress, Received, Verified, Innaiku sales, Low stock"
+                    "Sree Murugan Stores ERP, Billing POS, Ponni Rice, India Gate Basmati, Tata Salt, "
+                    "Supplier Management, Purchase Order, To Order, Delivery in Progress, Received, Verified, "
+                    "Clear Verified, Expense, Electricity Bill, Rent, Quotation, Rack Map, Expiry, "
+                    "Loyalty Points, Customer Credit, Attendance, Innaiku sales, Low stock"
                 )
                 full_prompt = f"{base_prompt}, {prompt_hint}" if prompt_hint else base_prompt
                 cmd = [
@@ -113,6 +116,7 @@ class SpeechToTextEngine:
                     "-tp",
                     "0.0",
                     "-nf",
+                    "-sns",
                     "-t",
                     "4",
                     "--prompt",
@@ -130,7 +134,8 @@ class SpeechToTextEngine:
                 )
                 if proc.returncode != 0:
                     raise RuntimeError(f"whisper-cli failed: {proc.stderr[-300:]}")
-                text = " ".join(line.strip() for line in proc.stdout.splitlines() if line.strip()).strip()
+                raw_text = " ".join(line.strip() for line in proc.stdout.splitlines() if line.strip()).strip()
+                text = re.sub(r"\[(?:BLANK_AUDIO|SILENCE|MUSIC|NOISE|INAUDIBLE)\]|\((?:silence|music|noise)\)", "", raw_text, flags=re.IGNORECASE).strip()
                 detected_sms_lang = detect_language(text) if text else (language_hint or "en")
                 return {
                     "text": text,

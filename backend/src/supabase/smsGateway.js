@@ -37,6 +37,15 @@ const TOOL_PERMISSIONS = {
   get_sales_invoices: 'sales.view',
   get_notifications: 'dashboard.view',
   get_store_settings: 'settings.manage',
+  get_dashboard_overview: 'dashboard.view',
+  get_quotations: 'pos.access',
+  create_quotation: 'pos.access',
+  create_supplier: 'suppliers.write',
+  clear_verified_purchase_orders: 'purchases.write',
+  get_categories_and_brands: 'products.view',
+  create_category: 'products.write',
+  get_employees_summary: 'employees.view',
+  mark_employee_attendance: 'employees.manage',
 };
 
 const TANGLISH_PRODUCT_ALIASES = {
@@ -1027,6 +1036,149 @@ function executeReadTool(db, profile, toolCall) {
       return { tool: toolName, ok: true, data: getNotificationsList(db, args) };
     case 'get_store_settings':
       return { tool: toolName, ok: true, data: getStoreSettingsInfo(db) };
+    case 'get_dashboard_overview': {
+      const todayStats = computeSalesAndProfit(db, { days: 1 });
+      const lowItems = getLowStockWithSuppliers(db, true);
+      const expAlerts = getExpiryAlerts(db, { days: 30 });
+      const pendingOrders = (db.onlineOrders || []).filter(
+        (o) => !['DELIVERED', 'CANCELLED'].includes(String(o.status || '').toUpperCase())
+      ).length;
+      const unreadNotifications = (db.notifications || []).filter((n) => !n.isRead).length;
+      return {
+        tool: toolName,
+        ok: true,
+        data: {
+          todaySales: todayStats.totalGrossSales,
+          todayInvoices: todayStats.invoiceCount,
+          todayProfit: todayStats.netProfit,
+          lowStockCount: lowItems.length,
+          expiryAlertCount: expAlerts.expiredCount + expAlerts.expiringSoonCount,
+          pendingOrdersCount: pendingOrders,
+          unreadNotifications,
+        },
+      };
+    }
+    case 'get_quotations': {
+      const q = String(args.query || '').trim().toLowerCase();
+      const limit = Math.min(Math.max(Number(args.limit || 10), 1), 30);
+      const items = (db.quotations || [])
+        .filter((qt) => !q || String(qt.quotationNumber || '').toLowerCase().includes(q) || String(qt.customerName || '').toLowerCase().includes(q))
+        .slice(0, limit);
+      return { tool: toolName, ok: true, data: { count: items.length, items } };
+    }
+    case 'create_quotation': {
+      const billProp = prepareBillProposal(db, { items: args.items || [] }, profile.id);
+      if (!billProp.items || billProp.items.length === 0) {
+        return { tool: toolName, ok: false, error: 'No matching products found for quotation.' };
+      }
+      const previewId = crypto.randomUUID();
+      const idempotencyKey = crypto.randomUUID();
+      const payload = {
+        customerName: String(args.customerName || 'Walk-in Customer'),
+        items: billProp.items,
+        totalAmount: billProp.totalAmount,
+      };
+      pendingProposals.set(previewId, {
+        type: 'create_quotation',
+        userId: profile.id,
+        idempotencyKey,
+        createdAt: Date.now(),
+        payload,
+      });
+      return { tool: toolName, ok: true, data: { previewId, idempotencyKey, canConfirm: true, ...payload }, requiresConfirmation: true };
+    }
+    case 'create_supplier': {
+      const businessName = String(args.businessName || '').trim();
+      const phone = String(args.phone || '').trim();
+      if (!businessName || !phone) return { tool: toolName, ok: false, error: 'Supplier businessName and phone are required.' };
+      const previewId = crypto.randomUUID();
+      const idempotencyKey = crypto.randomUUID();
+      const payload = {
+        businessName,
+        phone,
+        contactPerson: String(args.contactPerson || businessName),
+        city: String(args.city || ''),
+      };
+      pendingProposals.set(previewId, {
+        type: 'create_supplier',
+        userId: profile.id,
+        idempotencyKey,
+        createdAt: Date.now(),
+        payload,
+      });
+      return { tool: toolName, ok: true, data: { previewId, idempotencyKey, canConfirm: true, ...payload }, requiresConfirmation: true };
+    }
+    case 'clear_verified_purchase_orders': {
+      const count = (db.purchaseOrders || []).filter(
+        (po) => po.status !== 'CANCELLED' && po.status !== 'DELETED' && po.trackingStatus === 'VERIFIED'
+      ).length;
+      if (count === 0) return { tool: toolName, ok: false, error: 'No Verified POs on the Kanban board to clear.' };
+      const previewId = crypto.randomUUID();
+      const idempotencyKey = crypto.randomUUID();
+      const payload = { verifiedCount: count };
+      pendingProposals.set(previewId, {
+        type: 'clear_verified_purchase_orders',
+        userId: profile.id,
+        idempotencyKey,
+        createdAt: Date.now(),
+        payload,
+      });
+      return { tool: toolName, ok: true, data: { previewId, idempotencyKey, canConfirm: true, ...payload }, requiresConfirmation: true };
+    }
+    case 'get_categories_and_brands':
+      return {
+        tool: toolName,
+        ok: true,
+        data: {
+          categories: db.categories || [],
+          brands: db.brands || [],
+          units: db.units || [],
+        },
+      };
+    case 'create_category': {
+      const name = String(args.name || '').trim();
+      if (!name) return { tool: toolName, ok: false, error: 'Category name is required.' };
+      const previewId = crypto.randomUUID();
+      const idempotencyKey = crypto.randomUUID();
+      const payload = { name };
+      pendingProposals.set(previewId, {
+        type: 'create_category',
+        userId: profile.id,
+        idempotencyKey,
+        createdAt: Date.now(),
+        payload,
+      });
+      return { tool: toolName, ok: true, data: { previewId, idempotencyKey, canConfirm: true, ...payload }, requiresConfirmation: true };
+    }
+    case 'get_employees_summary': {
+      const today = new Date().toISOString().slice(0, 10);
+      const emps = db.employees || [];
+      const todayAtt = (db.employeeAttendance || []).filter((a) => String(a.date || '').startsWith(today));
+      return {
+        tool: toolName,
+        ok: true,
+        data: { employeeCount: emps.length, employees: emps.slice(0, 20), todayAttendanceCount: todayAtt.length },
+      };
+    }
+    case 'mark_employee_attendance': {
+      const q = String(args.employeeName || '').trim().toLowerCase();
+      const status = String(args.status || 'PRESENT').toUpperCase();
+      const emp = (db.employees || []).find(
+        (e) => String(e.fullName || '').toLowerCase().includes(q) || String(e.employeeCode || '').toLowerCase() === q
+      );
+      if (!emp) return { tool: toolName, ok: false, error: `Employee "${args.employeeName}" not found.` };
+      const previewId = crypto.randomUUID();
+      const idempotencyKey = crypto.randomUUID();
+      const payload = { employeeId: emp.id, fullName: emp.fullName, date: new Date().toISOString().slice(0, 10), status };
+      pendingProposals.set(previewId, {
+        type: 'mark_employee_attendance',
+        userId: profile.id,
+        idempotencyKey,
+        createdAt: Date.now(),
+        payload,
+      });
+      return { tool: toolName, ok: true, data: { previewId, idempotencyKey, canConfirm: true, ...payload }, requiresConfirmation: true };
+    }
     default:
       return { tool: toolName, ok: false, error: `Tool '${toolName}' is not executable in read phase.` };
   }
@@ -1163,6 +1315,26 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
         type: 'query',
         label: 'Read store settings from Supabase',
       });
+    } else if (result.ok && result.tool === 'get_dashboard_overview') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Loaded store KPIs (Today Sales: ₹${result.data?.todaySales || 0}, Low Stock: ${result.data?.lowStockCount || 0})`,
+      });
+    } else if (result.ok && result.tool === 'get_quotations') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Fetched ${result.data?.count || 0} quotation(s)`,
+      });
+    } else if (result.ok && result.tool === 'get_categories_and_brands') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Loaded ${result.data?.categories?.length || 0} categories & ${result.data?.brands?.length || 0} brands`,
+      });
+    } else if (result.ok && result.tool === 'get_employees_summary') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Loaded ${result.data?.employeeCount || 0} employee(s) & ${result.data?.todayAttendanceCount || 0} attendance record(s) today`,
+      });
     } else if (result.ok && result.tool === 'get_customer_credit') {
       actionTimeline.push({
         type: 'query',
@@ -1210,6 +1382,10 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
   const invTool = executedTools.find((t) => t.ok && t.tool === 'get_sales_invoices');
   const notifTool = executedTools.find((t) => t.ok && t.tool === 'get_notifications');
   const setTool = executedTools.find((t) => t.ok && t.tool === 'get_store_settings');
+  const dashTool = executedTools.find((t) => t.ok && t.tool === 'get_dashboard_overview');
+  const quoteTool = executedTools.find((t) => t.ok && t.tool === 'get_quotations');
+  const catTool = executedTools.find((t) => t.ok && t.tool === 'get_categories_and_brands');
+  const empTool = executedTools.find((t) => t.ok && t.tool === 'get_employees_summary');
 
   if (supTool) {
     const c = supTool.data.counts || {};
@@ -1250,6 +1426,15 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
     finalReply = `You have ${notifTool.data.unreadCount} unread notification(s) (${notifTool.data.items.length} shown).`;
   } else if (setTool) {
     finalReply = `Store: ${setTool.data.storeName} | GSTIN: ${setTool.data.gstin || 'Not set'} | Invoice Prefix: ${setTool.data.invoicePrefix}.`;
+  } else if (dashTool) {
+    const d = dashTool.data;
+    finalReply = `Store Overview — Today's Sales: ₹${d.todaySales} (${d.todayInvoices} bills), Low Stock: ${d.lowStockCount}, Expiry Alerts: ${d.expiryAlertCount}, Pending Online Orders: ${d.pendingOrdersCount}, Unread Alerts: ${d.unreadNotifications}.`;
+  } else if (quoteTool) {
+    finalReply = `Found ${quoteTool.data.count} quotation(s).`;
+  } else if (catTool) {
+    finalReply = `Catalog has ${catTool.data.categories.length} category(ies), ${catTool.data.brands.length} brand(s), and ${catTool.data.units.length} unit(s).`;
+  } else if (empTool) {
+    finalReply = `Staff: ${empTool.data.employeeCount} employee(s), ${empTool.data.todayAttendanceCount} attendance record(s) marked today.`;
   } else if (pendingConfirmation) {
     const label = String(pendingConfirmation.actionType || '').replace(/_/g, ' ');
     finalReply = `Ready to ${label}. Please review the preview below and click Confirm to save to Supabase.`;
@@ -1730,6 +1915,72 @@ async function handleSmsConfirm(req, res, { supabase, db, profile, syncChangesTo
     confirmedKeys.add(idempotencyKey);
     pendingProposals.delete(previewId);
     return res.json({ success: true, data: { actionType: 'create_customer', customerId, customerCode, fullName, phone } });
+  }
+
+  if (proposal.type === 'create_quotation') {
+    const { customerName, items, totalAmount } = proposal.payload;
+    const quotationId = nextNumericId(nextDb.quotations);
+    const quotationNumber = `QT-${String(quotationId).padStart(4, '0')}`;
+    nextDb.quotations = [
+      ...(nextDb.quotations || []),
+      { id: quotationId, quotationNumber, customerName, items, totalAmount, status: 'OPEN', createdAt: nowIso },
+    ];
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'create_quotation', quotationId, quotationNumber, totalAmount } });
+  }
+
+  if (proposal.type === 'create_supplier') {
+    const { businessName, phone, contactPerson, city } = proposal.payload;
+    const supplierId = nextNumericId(nextDb.suppliers);
+    const supplierCode = `SUP-${String(supplierId).padStart(4, '0')}`;
+    nextDb.suppliers = [
+      ...(nextDb.suppliers || []),
+      { id: supplierId, supplierCode, businessName, phone, contactPerson, city, isActive: true, createdAt: nowIso },
+    ];
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'create_supplier', supplierId, supplierCode, businessName, phone } });
+  }
+
+  if (proposal.type === 'clear_verified_purchase_orders') {
+    let clearedCount = 0;
+    nextDb.purchaseOrders = (nextDb.purchaseOrders || []).map((po) => {
+      if (po.status !== 'CANCELLED' && po.status !== 'DELETED' && po.trackingStatus === 'VERIFIED') {
+        clearedCount += 1;
+        return { ...po, trackingStatus: 'VERIFIED_CLEARED' };
+      }
+      return po;
+    });
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'clear_verified_purchase_orders', clearedCount } });
+  }
+
+  if (proposal.type === 'create_category') {
+    const { name } = proposal.payload;
+    const categoryId = nextNumericId(nextDb.categories);
+    nextDb.categories = [...(nextDb.categories || []), { id: categoryId, name, isActive: true }];
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'create_category', categoryId, name } });
+  }
+
+  if (proposal.type === 'mark_employee_attendance') {
+    const { employeeId, fullName, date, status } = proposal.payload;
+    const attId = nextNumericId(nextDb.employeeAttendance);
+    nextDb.employeeAttendance = [
+      ...(nextDb.employeeAttendance || []),
+      { id: attId, employeeId, date, status, markedById: profile.id, createdAt: nowIso },
+    ];
+    await syncChangesToSupabase(supabase, db, nextDb, false);
+    confirmedKeys.add(idempotencyKey);
+    pendingProposals.delete(previewId);
+    return res.json({ success: true, data: { actionType: 'mark_employee_attendance', employeeId, fullName, date, status } });
   }
 
   return res.status(400).json({ success: false, message: 'Unsupported confirmation action.' });

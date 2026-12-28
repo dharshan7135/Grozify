@@ -396,6 +396,73 @@ def _ground_tool_calls(message: str, llm_tools: list[dict[str, Any]]) -> list[di
                 tools.append({"tool": "create_customer", "args": {"fullName": cname, "phone": phone_m.group(1)}})
                 return _maybe_prepend_navigation(message, tools)
 
+    # 2m-5. Clear all verified POs
+    if "clear" in lower and "verif" in lower:
+        if "clear_verified_purchase_orders" not in tool_names:
+            tools.append({"tool": "clear_verified_purchase_orders", "args": {}})
+        return _maybe_prepend_navigation(message, tools)
+
+    # 2m-6. Create supplier
+    if "supplier" in lower and any(v in lower for v in ("add ", "create ", "register ", "new ")):
+        phone_m = re.search(r"\b(\d{10})\b", message)
+        if phone_m:
+            sname = re.sub(r"\b(add|create|register|new|supplier|vendor|phone|mobile|number|\d{10})\b", " ", message, flags=re.IGNORECASE).strip()
+            if sname and "create_supplier" not in tool_names:
+                tools.append({"tool": "create_supplier", "args": {"businessName": sname, "phone": phone_m.group(1)}})
+                return _maybe_prepend_navigation(message, tools)
+
+    # 2m-7. Quotations (list or create)
+    if "quotation" in lower or "quote" in lower:
+        if any(v in lower for v in ("create", "make", "prepare", "new")):
+            extracted = _extract_bill_items_from_text(re.sub(r"\b(quotation|quote)\b", " ", message, flags=re.IGNORECASE))
+            if extracted and "create_quotation" not in tool_names:
+                tools.append({"tool": "create_quotation", "args": {"items": extracted}})
+                return _maybe_prepend_navigation(message, tools)
+        if "get_quotations" not in tool_names:
+            tools.append({"tool": "get_quotations", "args": {"limit": 10}})
+        return _maybe_prepend_navigation(message, tools)
+
+    # 2m-8. Categories & brands
+    if "categor" in lower or "brand" in lower:
+        if any(v in lower for v in ("add ", "create ", "new ")) and "categor" in lower:
+            cat_name = re.sub(r"\b(add|create|new|category|categories)\b", " ", message, flags=re.IGNORECASE).strip()
+            if cat_name and "create_category" not in tool_names:
+                tools.append({"tool": "create_category", "args": {"name": cat_name}})
+                return _maybe_prepend_navigation(message, tools)
+        if "get_categories_and_brands" not in tool_names:
+            tools.append({"tool": "get_categories_and_brands", "args": {}})
+        return _maybe_prepend_navigation(message, tools)
+
+    # 2m-9. Employees & Attendance
+    if any(k in lower for k in ("attendance", "employee", "employees", "staff", "present", "absent", "half day", "leave", "ஊழியர்")):
+        att_status = None
+        for kw, st in (("present", "PRESENT"), ("absent", "ABSENT"), ("half day", "HALF_DAY"), ("half_day", "HALF_DAY"), ("leave", "LEAVE")):
+            if kw in lower:
+                att_status = st
+                break
+        if att_status and any(v in lower for v in ("mark ", "set ", "update ")):
+            emp_name = re.sub(r"\b(mark|set|update|attendance|employee|staff|as|for|today|present|absent|half|day|leave)\b", " ", message, flags=re.IGNORECASE).strip()
+            if emp_name and "mark_employee_attendance" not in tool_names:
+                tools.append({"tool": "mark_employee_attendance", "args": {"employeeName": emp_name, "status": att_status}})
+                return _maybe_prepend_navigation(message, tools)
+        if "get_employees_summary" not in tool_names:
+            tools.append({"tool": "get_employees_summary", "args": {}})
+        return _maybe_prepend_navigation(message, tools)
+
+    # 2m-10. Dashboard / Today Overview
+    if any(k in lower for k in ("store summary", "today summary", "overview", "kpi", "dashboard summary", "store status")):
+        if "get_dashboard_overview" not in tool_names:
+            tools.append({"tool": "get_dashboard_overview", "args": {}})
+        return tools
+
+    # 2m-11. Implicit bill order like "20 packets of India Gate classic Basmati 1 kg"
+    if not tools and re.match(r"^\s*\d+\s+(?:packets?|packs?|pcs?|pieces?|kgs?|liters?|bottles?|boxes?)?\s*(?:of\s+)?[a-zA-Z]", message, re.IGNORECASE):
+        extracted = _extract_bill_items_from_text(message)
+        if extracted:
+            tools.append({"tool": "navigate_erp", "args": {"route": "/billing", "label": "Billing & POS"}})
+            tools.append({"tool": "prepare_bill", "args": {"items": extracted, "paymentMethod": "CASH"}})
+            return tools
+
     # 2n. Product search / rack / price / stock lookup
     if not tools and any(k in lower for k in ("find ", "search ", "where is ", "locate ", "rack of", "price of", "rate of", "stock of", "தேடு", "எங்கே")):
         q = re.sub(

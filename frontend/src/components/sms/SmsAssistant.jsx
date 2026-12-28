@@ -326,6 +326,65 @@ function ToolResultCard({ result, onNavigate }) {
     );
   }
 
+  if (tool === 'get_dashboard_overview' && data) {
+    return (
+      <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
+        <div className="rounded border p-2" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
+          <div className="text-[10px] opacity-70">Today's Sales</div>
+          <div className="font-bold font-mono-num">{formatINR(data.todaySales)} ({data.todayInvoices})</div>
+        </div>
+        <div className="rounded border p-2" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
+          <div className="text-[10px] opacity-70">Low Stock / Expiry</div>
+          <div className="font-bold font-mono-num">{data.lowStockCount} / {data.expiryAlertCount}</div>
+        </div>
+        <div className="rounded border p-2" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
+          <div className="text-[10px] opacity-70">Pending Orders</div>
+          <div className="font-bold font-mono-num">{data.pendingOrdersCount}</div>
+        </div>
+        <div className="rounded border p-2" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
+          <div className="text-[10px] opacity-70">Unread Alerts</div>
+          <div className="font-bold font-mono-num">{data.unreadNotifications}</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (tool === 'get_quotations' && Array.isArray(data?.items)) {
+    return (
+      <div className="mt-2 space-y-1">
+        <div className="text-xs font-medium">Quotations ({data.count})</div>
+        {data.items.slice(0, 5).map((qt) => (
+          <div key={qt.id} className="rounded border px-2 py-1 text-xs flex justify-between" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
+            <span>{qt.quotationNumber} · {qt.customerName || 'Walk-in'}</span>
+            <span className="font-mono-num">{formatINR(qt.totalAmount)}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (tool === 'get_employees_summary' && Array.isArray(data?.employees)) {
+    return (
+      <div className="mt-2 space-y-1">
+        <div className="text-xs font-medium">Employees: {data.employeeCount} · Today Attendance: {data.todayAttendanceCount}</div>
+        {data.employees.slice(0, 5).map((e) => (
+          <div key={e.id} className="rounded border px-2 py-1 text-xs flex justify-between" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
+            <span>{e.fullName}</span>
+            <span className="opacity-75">{e.designation || e.roleName || 'Staff'}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (tool === 'get_categories_and_brands' && data) {
+    return (
+      <div className="mt-2 rounded border p-2 text-xs" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
+        Categories: {data.categories?.length || 0} · Brands: {data.brands?.length || 0} · Units: {data.units?.length || 0}
+      </div>
+    );
+  }
+
   if (tool === 'prepare_bill' && data && !data.canConfirm) {
     return (
       <div
@@ -828,6 +887,16 @@ export function SmsAssistant() {
         summaryText = `Updated loyalty points for ${result.fullName}: ${result.delta > 0 ? '+' : ''}${result.delta} (Total: ${result.newPoints} pts).`;
       } else if (result.actionType === 'create_customer') {
         summaryText = `Registered customer ${result.fullName} (${result.customerCode}).`;
+      } else if (result.actionType === 'create_quotation') {
+        summaryText = `Created quotation ${result.quotationNumber} for ${formatINR(result.totalAmount)}.`;
+      } else if (result.actionType === 'create_supplier') {
+        summaryText = `Added supplier ${result.businessName} (${result.supplierCode}).`;
+      } else if (result.actionType === 'clear_verified_purchase_orders') {
+        summaryText = `Cleared ${result.clearedCount} verified PO(s) from the Kanban board.`;
+      } else if (result.actionType === 'create_category') {
+        summaryText = `Created category "${result.name}".`;
+      } else if (result.actionType === 'mark_employee_attendance') {
+        summaryText = `Marked ${result.fullName} as ${result.status} for ${result.date}.`;
       }
 
       setMessages((prev) =>
