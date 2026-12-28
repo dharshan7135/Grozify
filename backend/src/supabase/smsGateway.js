@@ -46,6 +46,9 @@ const TOOL_PERMISSIONS = {
   create_category: 'products.write',
   get_employees_summary: 'employees.view',
   mark_employee_attendance: 'employees.manage',
+  set_ui_theme: null,
+  set_ui_language: null,
+  get_profit_improvement_insights: 'reports.financial',
 };
 
 const TANGLISH_PRODUCT_ALIASES = {
@@ -1179,6 +1182,53 @@ function executeReadTool(db, profile, toolCall) {
       });
       return { tool: toolName, ok: true, data: { previewId, idempotencyKey, canConfirm: true, ...payload }, requiresConfirmation: true };
     }
+    case 'set_ui_theme':
+      return { tool: toolName, ok: true, data: { theme: String(args.theme || 'toggle').toLowerCase() } };
+    case 'set_ui_language': {
+      const rawLang = String(args.language || args.lang || 'en').trim().toLowerCase();
+      const normLang = rawLang.startsWith('ta') || rawLang.includes('தமிழ்') ? 'ta' : 'en';
+      return { tool: toolName, ok: true, data: { language: normLang } };
+    }
+    case 'get_profit_improvement_insights': {
+      const days = Math.max(1, Number(args.days || 30));
+      const salesStats = computeSalesAndProfit(db, { days });
+      const expStats = getExpensesSummary(db, { limit: 50 });
+      const lowItems = getLowStockWithSuppliers(db, true);
+      const expAlerts = getExpiryAlerts(db, { days: 30 });
+      const topExpCat = Object.entries(expStats.byCategory || {}).sort((a, b) => b[1] - a[1])[0];
+      const recommendations = [];
+      if (salesStats.profitPercentage < 18) {
+        recommendations.push(`Gross margin is ${salesStats.profitPercentage}%. Review high-volume staples vs. higher-margin snacks/personal care combos to lift margin above 20%.`);
+      } else {
+        recommendations.push(`Healthy ${salesStats.profitPercentage}% gross margin over ${days}d (Gross Profit ₹${salesStats.grossProfit}). Bundle top sellers with high-margin items to raise average bill value.`);
+      }
+      if (topExpCat) {
+        recommendations.push(`Highest operating expense is ${topExpCat[0]} (₹${topExpCat[1]} of ₹${expStats.totalAmount} total). Audit this category to boost Net Profit (currently ₹${salesStats.netProfit}).`);
+      }
+      if (lowItems.length > 0) {
+        const names = lowItems.slice(0, 3).map((p) => p.name).join(', ');
+        recommendations.push(`Restock ${lowItems.length} low-stock item(s) (${names}) via Supplier POs to stop losing daily walk-in sales.`);
+      }
+      if (expAlerts.expiringSoonCount > 0 || expAlerts.expiredCount > 0) {
+        recommendations.push(`${expAlerts.expiringSoonCount} batch(es) expiring within 30 days & ${expAlerts.expiredCount} expired. Run a 10–15% clearance promo on near-expiry stock to recover cost.`);
+      }
+      return {
+        tool: toolName,
+        ok: true,
+        data: {
+          days,
+          totalGrossSales: salesStats.totalGrossSales,
+          grossProfit: salesStats.grossProfit,
+          marginPct: salesStats.profitPercentage,
+          netProfit: salesStats.netProfit,
+          totalExpenses: expStats.totalAmount,
+          topExpenseCategory: topExpCat ? `${topExpCat[0]} (₹${topExpCat[1]})` : 'None',
+          lowStockCount: lowItems.length,
+          expiryRiskCount: expAlerts.expiringSoonCount + expAlerts.expiredCount,
+          recommendations,
+        },
+      };
+    }
     default:
       return { tool: toolName, ok: false, error: `Tool '${toolName}' is not executable in read phase.` };
   }
@@ -1335,6 +1385,23 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
         type: 'query',
         label: `Loaded ${result.data?.employeeCount || 0} employee(s) & ${result.data?.todayAttendanceCount || 0} attendance record(s) today`,
       });
+    } else if (result.ok && result.tool === 'set_ui_theme') {
+      actionTimeline.push({
+        type: 'ui_theme',
+        theme: result.data?.theme || 'toggle',
+        label: `Switched UI theme to ${result.data?.theme || 'toggle'} mode`,
+      });
+    } else if (result.ok && result.tool === 'set_ui_language') {
+      actionTimeline.push({
+        type: 'ui_language',
+        language: result.data?.language || 'en',
+        label: `Switched UI language to ${result.data?.language === 'ta' ? 'Tamil (தமிழ்)' : 'English'}`,
+      });
+    } else if (result.ok && result.tool === 'get_profit_improvement_insights') {
+      actionTimeline.push({
+        type: 'query',
+        label: `Analyzed ${result.data?.days || 30}d margins, expenses & stock risks`,
+      });
     } else if (result.ok && result.tool === 'get_customer_credit') {
       actionTimeline.push({
         type: 'query',
@@ -1386,6 +1453,9 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
   const quoteTool = executedTools.find((t) => t.ok && t.tool === 'get_quotations');
   const catTool = executedTools.find((t) => t.ok && t.tool === 'get_categories_and_brands');
   const empTool = executedTools.find((t) => t.ok && t.tool === 'get_employees_summary');
+  const themeTool = executedTools.find((t) => t.ok && t.tool === 'set_ui_theme');
+  const langTool = executedTools.find((t) => t.ok && t.tool === 'set_ui_language');
+  const profitInsightTool = executedTools.find((t) => t.ok && t.tool === 'get_profit_improvement_insights');
 
   if (supTool) {
     const c = supTool.data.counts || {};
@@ -1435,6 +1505,13 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
     finalReply = `Catalog has ${catTool.data.categories.length} category(ies), ${catTool.data.brands.length} brand(s), and ${catTool.data.units.length} unit(s).`;
   } else if (empTool) {
     finalReply = `Staff: ${empTool.data.employeeCount} employee(s), ${empTool.data.todayAttendanceCount} attendance record(s) marked today.`;
+  } else if (themeTool) {
+    finalReply = `Switched the ERP interface to ${themeTool.data.theme} mode.`;
+  } else if (langTool) {
+    finalReply = `Switched the ERP display language to ${langTool.data.language === 'ta' ? 'Tamil (தமிழ்)' : 'English'}.`;
+  } else if (profitInsightTool) {
+    const d = profitInsightTool.data;
+    finalReply = `Profit Growth Plan (${d.days}d: Sales ₹${d.totalGrossSales}, Margin ${d.marginPct}%, Net Profit ₹${d.netProfit}):\n• ` + (d.recommendations || []).join('\n• ');
   } else if (pendingConfirmation) {
     const label = String(pendingConfirmation.actionType || '').replace(/_/g, ' ');
     finalReply = `Ready to ${label}. Please review the preview below and click Confirm to save to Supabase.`;
@@ -1474,7 +1551,7 @@ async function handleSmsConfirm(req, res, { supabase, db, profile, syncChangesTo
   if (!proposal || proposal.idempotencyKey !== idempotencyKey) {
     return res.status(404).json({ success: false, message: 'Confirmation proposal expired or not found.' });
   }
-  if (Number(proposal.actorId) !== Number(profile.id)) {
+  if (Number(proposal.actorId ?? proposal.userId) !== Number(profile.id)) {
     return res.status(403).json({ success: false, message: 'Only the requesting user can confirm this operation.' });
   }
 
@@ -1493,18 +1570,6 @@ async function handleSmsConfirm(req, res, { supabase, db, profile, syncChangesTo
     }
 
     const { items, customerId, paymentMethod, subtotal, taxAmount, totalAmount } = proposal.payload;
-    // Re-validate live stock before deduction
-    for (const item of items) {
-      const prod = (nextDb.products || []).find((p) => Number(p.id) === Number(item.productId));
-      if (!prod || Number(prod.availableStock ?? 0) < Number(item.quantity)) {
-        return res.status(400).json({
-          success: false,
-          message: `Insufficient stock for ${item.name} during confirmation.`,
-        });
-      }
-      prod.availableStock = Number(prod.availableStock) - Number(item.quantity);
-    }
-
     const settings = nextDb.settings || {};
     const prefix = settings.invoicePrefix || 'INV';
     const nextNum = Number(settings.nextInvoiceNumber || (nextDb.sales || []).length + 1001);
@@ -1513,6 +1578,53 @@ async function handleSmsConfirm(req, res, { supabase, db, profile, syncChangesTo
     nextDb.settings = settings;
 
     const saleId = nextNumericId(nextDb.sales);
+    const remainingStocks = [];
+
+    // Re-validate live stock and deduct both product.availableStock & FEFO batches + log SALE inventoryTransaction
+    for (const item of items) {
+      const qtyToDeduct = Number(item.quantity);
+      const prod = (nextDb.products || []).find((p) => Number(p.id) === Number(item.productId));
+      if (!prod || Number(prod.availableStock ?? 0) < qtyToDeduct) {
+        return res.status(400).json({
+          success: false,
+          message: `Insufficient stock for ${item.name} during confirmation.`,
+        });
+      }
+      prod.availableStock = roundMoney(Number(prod.availableStock) - qtyToDeduct);
+
+      // Deduct active batches in FEFO order
+      let rem = qtyToDeduct;
+      const prodBatches = (nextDb.batches || [])
+        .filter((b) => Number(b.productId) === Number(item.productId) && Number(b.availableQty || 0) > 0 && b.status === 'ACTIVE')
+        .sort((a, b) => new Date(a.expiryDate || '9999-12-31') - new Date(b.expiryDate || '9999-12-31'));
+      for (const batch of prodBatches) {
+        if (rem <= 0) break;
+        const take = Math.min(rem, Number(batch.availableQty || 0));
+        batch.availableQty = roundMoney(Number(batch.availableQty) - take);
+        if (batch.availableQty <= 0) batch.status = 'DEPLETED';
+        rem = roundMoney(rem - take);
+      }
+
+      nextDb.inventoryTransactions = [
+        {
+          id: nextNumericId(nextDb.inventoryTransactions),
+          productId: Number(item.productId),
+          type: 'SALE',
+          quantityChange: -qtyToDeduct,
+          balanceAfter: prod.availableStock,
+          unitCost: Number(prod.purchasePrice || item.unitPrice || 0),
+          location: 'MAIN_STORE',
+          referenceType: 'SALE',
+          referenceId: saleId,
+          reason: `Sold via SMS Bill ${invoiceNumber}`,
+          createdById: profile.id,
+          createdAt: nowIso,
+          isDemo: false,
+        },
+        ...(nextDb.inventoryTransactions || []),
+      ];
+      remainingStocks.push({ productId: prod.id, name: prod.name, remainingStock: prod.availableStock });
+    }
     const newSale = {
       id: saleId,
       invoiceNumber,
@@ -1566,6 +1678,7 @@ async function handleSmsConfirm(req, res, { supabase, db, profile, syncChangesTo
         invoiceNumber,
         totalAmount,
         items,
+        remainingStocks,
       },
     });
   }

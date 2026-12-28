@@ -176,10 +176,14 @@ async function startAiService() {
   }
   const venvPy = ensureAiVenv();
   console.log('[SmartMart] Starting SMS AI Service (http://127.0.0.1:8000)...');
-  const aiProc = spawn(venvPy, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8000'], {
-    cwd: path.join(root, 'ai-service'),
-    stdio: 'inherit',
-  });
+  const aiProc = spawn(
+    venvPy,
+    ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8000', '--reload', '--reload-dir', 'app'],
+    {
+      cwd: path.join(root, 'ai-service'),
+      stdio: 'inherit',
+    }
+  );
   aiProc.on('exit', (code) => {
     if (!shuttingDown && code && code !== 0) {
       console.error(`[SmartMart] AI Service exited with code ${code}`);

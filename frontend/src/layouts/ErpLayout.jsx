@@ -103,6 +103,17 @@ export function ErpLayout() {
   const [pwModalOpen, setPwModalOpen] = useState(false);
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '' });
   const [pwSaving, setPwSaving] = useState(false);
+  const [smsRefreshKey, setSmsRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const onSmsDbUpdated = (e) => {
+      if (e?.detail?.source === 'sms') {
+        setSmsRefreshKey((k) => k + 1);
+      }
+    };
+    window.addEventListener('smartmart:db-updated', onSmsDbUpdated);
+    return () => window.removeEventListener('smartmart:db-updated', onSmsDbUpdated);
+  }, []);
 
   useEffect(() => {
     const id = setInterval(() => setClock(new Date()), 30000);
@@ -775,7 +786,7 @@ export function ErpLayout() {
 
         {/* Main Content */}
         <main className="flex-1 p-4 sm:p-6 w-full min-w-0">
-          <Outlet />
+          <Outlet key={smsRefreshKey} />
         </main>
       </div>
 

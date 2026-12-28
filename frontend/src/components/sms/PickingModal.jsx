@@ -138,7 +138,7 @@ export function PickingModal({ open, onClose, initialParams, initialSession }) {
 
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-semibold"
+                  className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-semibold text-lg"
                   style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}
                 >
                   <Package className="h-3.5 w-3.5" />
@@ -234,8 +234,8 @@ export function PickingModal({ open, onClose, initialParams, initialSession }) {
                 >
                   <div className="min-w-0">
                     <div className="font-medium truncate">{it.name}</div>
-                    <div className="text-[11px] opacity-70">
-                      Rack {it.rack || '-'} / {it.rackNo || '-'} · Req: {it.requiredQty} · Picked: {it.collectedQty}
+<div className="text-[12px] opacity-70">
+                       Rack {it.rack || '-'} / {it.rackNo || '-'} · Req: {it.requiredQty} · Picked: {it.collectedQty}
                     </div>
                   </div>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border" style={{ borderColor: 'var(--color-border)' }}>

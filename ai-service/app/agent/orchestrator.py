@@ -85,11 +85,39 @@ def _maybe_prepend_navigation(message: str, tools: list[dict[str, Any]]) -> list
     return tools
 
 
-def _ground_tool_calls(message: str, llm_tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _ground_tool_calls(
+    message: str,
+    llm_tools: list[dict[str, Any]],
+    llm_reply: str = "",
+) -> list[dict[str, Any]]:
     """Ensure LLM output always includes concrete executable tool_calls for navigation & ERP actions."""
     lower = message.lower().strip()
+    reply_lower = (llm_reply or "").lower()
     tools = list(llm_tools)
     tool_names = {t["tool"] for t in tools}
+
+    # 0a. UI Theme / Dark Mode / Light Mode switching
+    if any(k in lower for k in ("dark mode", "dark theme", "night mode", "light mode", "light theme", "toggle theme", "change theme")):
+        target_theme = "dark" if ("dark" in lower or "night" in lower) else ("light" if "light" in lower else "toggle")
+        if "set_ui_theme" not in tool_names:
+            tools.append({"tool": "set_ui_theme", "args": {"theme": target_theme}})
+        return tools
+
+    # 0b. UI Language switching (including short forms like "To Tamil", "Tamil", "To English")
+    if (
+        any(k in lower for k in ("switch to tamil", "to tamil", "in tamil", "tamil mode", "change language to tamil", "தமிழ்", "switch to english", "to english", "in english", "english mode", "change language to english"))
+        or lower in {"tamil", "english"}
+    ):
+        target_lang = "ta" if ("tamil" in lower or "தமிழ்" in lower) else "en"
+        tools = [t for t in tools if t["tool"] != "set_ui_language"]
+        tools.append({"tool": "set_ui_language", "args": {"language": target_lang}})
+        return tools
+
+    # 0c. Profit improvement / business advisory / strategy questions
+    if any(k in lower for k in ("how to increase", "increase profit", "improve profit", "boost profit", "overall profit", "grow sales", "reduce loss", "business advice", "margin", "லாபம் அதிகரிக்க")):
+        if "get_profit_improvement_insights" not in tool_names:
+            tools.append({"tool": "get_profit_improvement_insights", "args": {"days": 30}})
+        return tools
 
     # 0. Locate product on 2D/3D Rack Map
     if ("rack map" in lower or "3d rack" in lower or "2d rack" in lower or ("locate" in lower and "rack" in lower)):
@@ -476,15 +504,23 @@ def _ground_tool_calls(message: str, llm_tools: list[dict[str, Any]]) -> list[di
             tools.append({"tool": "search_products", "args": {"query": q, "limit": 10}})
             return tools
 
-    # 3. Explicit navigation request (e.g. "open Supplier management module" or bare module name)
+    # 3. Explicit navigation request (e.g. "open Supplier management module", bare module name, or LLM reply claimed it opened a page)
     if not tools and (
-        any(v in lower for v in ("open", "go to", "navigate", "switch to", "show me", "திற", "போ"))
+        any(v in lower for v in ("open", "go to", "navigate", "switch to", "show me", "visit", "take me", "திற", "போ"))
+        or any(v in reply_lower for v in ("opening ", "opened ", "navigating to "))
         or any(lower == k for keywords, _, _ in ROUTE_KEYWORDS for k in keywords)
     ):
+        combined = f"{lower} {reply_lower}"
         for keywords, route, label in ROUTE_KEYWORDS:
-            if any(k in lower for k in keywords):
+            if any(k in combined for k in keywords):
                 tools.append({"tool": "navigate_erp", "args": {"route": route, "label": label}})
                 return tools
+
+    # 4. If LLM reply claimed a theme change without emitting set_ui_theme
+    if not tools and any(k in reply_lower for k in ("dark mode", "light mode", "dark theme", "light theme")):
+        target_theme = "dark" if "dark" in reply_lower else "light"
+        tools.append({"tool": "set_ui_theme", "args": {"theme": target_theme}})
+        return tools
 
     return tools
 
@@ -584,7 +620,7 @@ class SmsOrchestrator:
     ) -> dict[str, Any]:
         lang = detect_language(message)
         perms = permissions or []
-        code_context = self.indexer.search(message, top_k=4)
+        code_context = self.indexer.search(message, top_k=5)
 
         tools_summary = [
             {"name": t.name, "args": [p.name for p in t.parameters]}
@@ -592,17 +628,19 @@ class SmsOrchestrator:
         ]
         routes_summary = [{"route": route, "label": label} for _, route, label in ROUTE_KEYWORDS]
         rag_snippets = [
-            f"[{c['rel_path']} L{c['start_line']}] {c['snippet'][:280]}"
+            f"[{c['rel_path']} L{c['start_line']}] {c['snippet'][:420]}"
             for c in code_context
         ]
 
         system_prompt = (
-            "You are SMS, an autonomous ERP action agent for Sree Murugan Stores (like ChatGPT Operator).\n"
-            "Understand English, Tamil, and Tanglish. NEVER just say you opened a page or created a bill without calling the tools!\n"
+            "You are SMS, an experienced Senior Full-Stack ERP Developer AND Departmental Store Operations Manager for Sree Murugan Stores.\n"
+            "Understand English, Tamil, and Tanglish deeply. NEVER claim you changed theme, opened a page, or created a record without calling the matching tool!\n"
+            "For codebase/architecture questions, answer accurately using CODEBASE_CONTEXT (citing exact files/functions). For business/profit advice, use get_profit_improvement_insights.\n"
             "Examples:\n"
+            '- "Switch to dark mode" -> {"reply":"Switching to dark mode.","steps":["Applying dark theme"],"tool_calls":[{"tool":"set_ui_theme","args":{"theme":"dark"}}]}\n'
+            '- "How to increase overall profit?" -> {"reply":"Analyzing live margins, expenses, and stock risks.","steps":["Analyzing 30-day profit, expenses & expiry risks"],"tool_calls":[{"tool":"get_profit_improvement_insights","args":{"days":30}}]}\n'
             '- "Open Supplier management" -> {"reply":"Opening Supplier Management.","steps":["Navigating to Supplier Management (/suppliers)"],"tool_calls":[{"tool":"navigate_erp","args":{"route":"/suppliers","label":"Supplier Management"}}]}\n'
-            '- "Create a bill of ponni rice 5kg QTY 2" -> {"reply":"Opening Billing and preparing bill for Ponni Rice 5kg (Qty 2).","steps":["Navigating to Billing (/billing)","Searching Ponni Rice 5kg in Supabase","Preparing bill preview"],"tool_calls":[{"tool":"navigate_erp","args":{"route":"/billing","label":"Billing & POS"}},{"tool":"prepare_bill","args":{"items":[{"query":"ponni rice 5kg","quantity":2}]}}]}\n'
-            '- "Show today sales" -> {"reply":"Fetching today\'s sales.","steps":["Querying sales & COGS"],"tool_calls":[{"tool":"get_sales_and_profit_analytics","args":{"days":1}}]}\n'
+            '- "Create a bill of ponni rice 5kg QTY 2" -> {"reply":"Preparing bill for Ponni Rice 5kg (Qty 2).","steps":["Navigating to Billing (/billing)","Searching Ponni Rice 5kg","Preparing bill preview"],"tool_calls":[{"tool":"navigate_erp","args":{"route":"/billing","label":"Billing & POS"}},{"tool":"prepare_bill","args":{"items":[{"query":"ponni rice 5kg","quantity":2}]}}]}\n'
             "Respond ONLY with valid JSON: {\"reply\": string, \"steps\": [string], \"tool_calls\": [{\"tool\": string, \"args\": object}]}.\n\n"
             f"USER_PERMISSIONS: {json.dumps(perms)}\n"
             f"LIVE_ERP_SNAPSHOT: {json.dumps(erp_snapshot or {})}\n"
@@ -617,20 +655,36 @@ class SmsOrchestrator:
         except json.JSONDecodeError as exc:
             raise RuntimeError(f"LLM returned invalid JSON: {content[:200]}") from exc
 
-        valid_tools = []
-        for tc in parsed.get("tool_calls", []):
-            tname = tc.get("tool")
-            if get_tool(tname):
-                valid_tools.append({"tool": tname, "args": tc.get("args") or {}})
+        raw_calls = parsed.get("tool_calls") or []
+        if not raw_calls and isinstance(parsed.get("tool_call"), dict):
+            raw_calls = [parsed["tool_call"]]
 
-        grounded_tools = _ground_tool_calls(message, valid_tools)
+        valid_tools = []
+        for tc in raw_calls:
+            if not isinstance(tc, dict):
+                continue
+            tname = tc.get("tool") or tc.get("name")
+            if tname and get_tool(tname):
+                targs = tc.get("args") or tc.get("arguments") or tc.get("params") or {}
+                if isinstance(targs, str):
+                    try:
+                        targs = json.loads(targs)
+                    except Exception:
+                        targs = {}
+                valid_tools.append({"tool": tname, "args": targs if isinstance(targs, dict) else {}})
+
+        llm_reply = str(parsed.get("reply") or "").strip()
+        grounded_tools = _ground_tool_calls(message, valid_tools, llm_reply=llm_reply)
+        steps = parsed.get("steps") or [
+            f"Executing {t['tool'].replace('_', ' ')}" for t in grounded_tools
+        ]
 
         return {
             "intent": "llm_planned",
             "language": lang,
-            "steps": parsed.get("steps") or [],
+            "steps": steps,
             "tool_calls": grounded_tools,
-            "reply": parsed.get("reply") or "",
+            "reply": llm_reply or ("Done." if grounded_tools else "Here is what I found."),
             "code_references": [
                 {"rel_path": c["rel_path"], "start_line": c["start_line"], "end_line": c["end_line"]}
                 for c in code_context

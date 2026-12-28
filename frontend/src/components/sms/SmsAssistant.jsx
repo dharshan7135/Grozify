@@ -21,7 +21,10 @@ const emitDbUpdated = (detail = {}) => {
   }
 };
 import { useToast } from '../../contexts/ToastContext';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { formatINR } from '../../utils/formatters';
+import { downloadSaleInvoicePdf } from '../../utils/exportUtils';
 import { PickingModal } from './PickingModal';
 
 const LANG_LABELS = {
@@ -385,6 +388,20 @@ function ToolResultCard({ result, onNavigate }) {
     );
   }
 
+  if (tool === 'get_profit_improvement_insights' && data) {
+    return (
+      <div className="mt-2 rounded-lg border p-2.5 text-xs space-y-1.5" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
+        <div className="flex justify-between font-semibold">
+          <span>Margin: {data.marginPct}%</span>
+          <span className="font-mono-num">Net Profit: {formatINR(data.netProfit)}</span>
+        </div>
+        <div className="text-[11px] opacity-80">
+          Top Expense: {data.topExpenseCategory} · Low Stock: {data.lowStockCount} · Expiry Risk: {data.expiryRiskCount}
+        </div>
+      </div>
+    );
+  }
+
   if (tool === 'prepare_bill' && data && !data.canConfirm) {
     return (
       <div
@@ -411,6 +428,8 @@ function ToolResultCard({ result, onNavigate }) {
 export function SmsAssistant() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { setTheme, toggle: toggleTheme } = useTheme();
+  const { setLang } = useLanguage();
 
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -769,12 +788,20 @@ export function SmsAssistant() {
         if (step.type === 'navigate' && step.route) {
           navigate(step.route);
           if (step.route === '/billing') {
-            await new Promise((r) => setTimeout(r, 450));
+            await new Promise((r) => setTimeout(r, 220));
             window.dispatchEvent(new CustomEvent('sms:ui-action', { detail: { type: 'POS_RESET_FOR_SMS' } }));
           }
+        } else if (step.type === 'ui_theme') {
+          if (step.theme === 'dark' || step.theme === 'light') {
+            setTheme(step.theme);
+          } else {
+            toggleTheme();
+          }
+        } else if (step.type === 'ui_language') {
+          setLang(step.language === 'ta' ? 'ta' : 'en');
         }
 
-        await new Promise((r) => setTimeout(r, 380));
+        await new Promise((r) => setTimeout(r, 180));
       }
 
       // If prepare_bill succeeded, visually replay searching & adding each item in PosPage
@@ -785,7 +812,7 @@ export function SmsAssistant() {
           if (controller.signal.aborted) break;
           setLiveBanner(`Searching "${item.name}" in POS...`);
           window.dispatchEvent(new CustomEvent('sms:ui-action', { detail: { type: 'POS_SEARCH', query: item.name } }));
-          await new Promise((r) => setTimeout(r, 550));
+          await new Promise((r) => setTimeout(r, 220));
           if (controller.signal.aborted) break;
           setLiveBanner(`Adding ${item.name} × ${item.quantity} to POS cart...`);
           window.dispatchEvent(
@@ -793,7 +820,7 @@ export function SmsAssistant() {
               detail: { type: 'POS_ADD_ITEM', productId: item.productId, name: item.name, quantity: item.quantity },
             })
           );
-          await new Promise((r) => setTimeout(r, 500));
+          await new Promise((r) => setTimeout(r, 200));
         }
         if (!controller.signal.aborted) {
           window.dispatchEvent(
@@ -861,7 +888,10 @@ export function SmsAssistant() {
 
       let summaryText = 'Operation completed successfully.';
       if (result.actionType === 'finalize_bill') {
-        summaryText = `Bill ${result.invoiceNumber} created for ${formatINR(result.totalAmount)}.`;
+        const stockNote = Array.isArray(result.remainingStocks) && result.remainingStocks.length > 0
+          ? ` Stock updated: ${result.remainingStocks.map((s) => `${s.name} (${s.remainingStock} left)`).join(', ')}.`
+          : '';
+        summaryText = `Bill ${result.invoiceNumber} created for ${formatINR(result.totalAmount)}.${stockNote}`;
         window.dispatchEvent(new CustomEvent('sms:ui-action', { detail: { type: 'POS_BILL_COMPLETED', invoiceNumber: result.invoiceNumber } }));
       } else if (result.actionType === 'create_purchase_orders') {
         summaryText = `Created ${result.createdOrders?.length || 0} purchase order(s).`;
@@ -909,6 +939,9 @@ export function SmsAssistant() {
             language,
             steps: ['Verified in Supabase'],
             pickingInvoiceNumber: result.actionType === 'finalize_bill' ? result.invoiceNumber : null,
+            createdSale: result.actionType === 'finalize_bill'
+              ? { saleId: result.saleId, invoiceNumber: result.invoiceNumber }
+              : null,
           })
       );
     } catch (err) {
@@ -1145,15 +1178,35 @@ export function SmsAssistant() {
                       </div>
                     ))}
 
-                  {m.pickingInvoiceNumber && (
-                    <button
-                      type="button"
-                      onClick={() => setPickingTarget({ initialParams: { invoiceNumber: m.pickingInvoiceNumber } })}
-                      className="mt-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
-                      style={{ backgroundColor: 'var(--color-active-bg)', color: 'var(--color-active-fg)' }}
-                    >
-                      Start Voice Picking ({m.pickingInvoiceNumber})
-                    </button>
+                  {(m.createdSale || m.pickingInvoiceNumber) && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {m.createdSale?.saleId && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await downloadSaleInvoicePdf(m.createdSale.saleId, m.createdSale.invoiceNumber);
+                            } catch (err) {
+                              toast.error(err?.message || 'Failed to download bill PDF');
+                            }
+                          }}
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer border"
+                          style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-accent)', color: 'var(--color-ink)' }}
+                        >
+                          📄 Download Bill PDF ({m.createdSale.invoiceNumber})
+                        </button>
+                      )}
+                      {m.pickingInvoiceNumber && (
+                        <button
+                          type="button"
+                          onClick={() => setPickingTarget({ initialParams: { invoiceNumber: m.pickingInvoiceNumber } })}
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+                          style={{ backgroundColor: 'var(--color-active-bg)', color: 'var(--color-active-fg)' }}
+                        >
+                          Start Voice Picking ({m.pickingInvoiceNumber})
+                        </button>
+                      )}
+                    </div>
                   )}
                   {m.pendingConfirmation && (
                     <div

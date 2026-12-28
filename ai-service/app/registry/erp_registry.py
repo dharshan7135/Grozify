@@ -645,6 +645,42 @@ ERP_TOOLS: tuple[ErpToolDef, ...] = (
         backend_operation="supabase:employees.markAttendance",
         response_format="{ employeeId, fullName, date, status }",
     ),
+    ErpToolDef(
+        name="set_ui_theme",
+        module="navigation",
+        description="Switch the live ERP website theme between dark mode and light mode.",
+        parameters=(
+            ErpToolParam("theme", "string", True, "dark | light | toggle"),
+        ),
+        required_permission=None,
+        requires_confirmation=False,
+        backend_operation="frontend:theme-switch",
+        response_format="{ theme }",
+    ),
+    ErpToolDef(
+        name="set_ui_language",
+        module="navigation",
+        description="Switch the live ERP website display language between English (en) and Tamil (ta).",
+        parameters=(
+            ErpToolParam("language", "string", True, "en | ta"),
+        ),
+        required_permission=None,
+        requires_confirmation=False,
+        backend_operation="frontend:language-switch",
+        response_format="{ language }",
+    ),
+    ErpToolDef(
+        name="get_profit_improvement_insights",
+        module="analytics",
+        description="Analyze live store sales, margins, top expenses, low-stock bestsellers, and near-expiry stock to generate actionable profit-growth recommendations.",
+        parameters=(
+            ErpToolParam("days", "number", False, "Analysis window in days (default 30)"),
+        ),
+        required_permission="reports.financial",
+        requires_confirmation=False,
+        backend_operation="supabase:analytics.profitInsights",
+        response_format="{ marginPct, netProfit, topExpenseCategory, lowStockCount, expiryRiskCount, recommendations }",
+    ),
 )
 
 

@@ -18,6 +18,14 @@ let queueTail = Promise.resolve();
 function initSupabaseBridge() {
   if (initialized) return;
   initialized = true;
+  if (typeof window !== 'undefined') {
+    window.addEventListener('smartmart:db-updated', (e) => {
+      if (e?.detail?.source === 'sms') {
+        lastSnapshotAt = 0;
+        setDbCache(null);
+      }
+    });
+  }
   configureExternalDb({
     disableStorage: true,
     hook: (db, meta) => {
