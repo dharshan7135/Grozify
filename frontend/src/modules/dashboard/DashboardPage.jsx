@@ -490,7 +490,7 @@ export function DashboardPage() {
 
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
             <div className="xl:col-span-8 erp-card p-4 min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div>
                   <h2 className="text-base font-bold">{t('dashboard.trendTitle')}</h2>
                   <p className="text-xs" style={{ color: 'var(--color-ink-muted)' }}>
@@ -506,9 +506,9 @@ export function DashboardPage() {
                   {t('dashboard.openFullPl')}
                 </button>
               </div>
-              <div className="h-80 w-full">
+              <div className="h-96 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={charts.dailyTrend}>
+                  <AreaChart data={charts.dailyTrend} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                     <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} />

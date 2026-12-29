@@ -87,6 +87,7 @@ export function ErpLayout() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchWrapRef = useRef(null);
   const searchInputRef = useRef(null);
 
@@ -411,22 +412,37 @@ export function ErpLayout() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
         <header
-          className="no-print sticky top-0 z-30 h-14 border-b flex items-center justify-between gap-3 px-4"
+          className="no-print sticky top-0 z-30 border-b"
           style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
         >
-          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+          <div className="h-14 flex items-center justify-between gap-2 sm:gap-3 px-2.5 sm:px-4">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg border cursor-pointer"
+              className="lg:hidden p-1.5 rounded-lg border cursor-pointer shrink-0"
               style={{ borderColor: 'var(--color-border)', color: 'var(--color-ink)' }}
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
 
-            {/* Global Search */}
-            <div ref={searchWrapRef} className="relative flex-1 max-w-md min-w-0">
+            {/* Mobile Search Toggle Button (< sm) */}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSearchOpen((v) => !v);
+                setTimeout(() => searchInputRef.current?.focus(), 50);
+              }}
+              className="sm:hidden p-1.5 rounded-lg border cursor-pointer shrink-0"
+              style={{ borderColor: 'var(--color-border)', color: 'var(--color-ink)' }}
+              aria-label="Toggle search"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+
+            {/* Global Search (inline on sm+) */}
+            <div ref={searchWrapRef} className="hidden sm:block relative flex-1 max-w-md min-w-0">
               <div className="relative">
                 <Search
                   className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -533,7 +549,7 @@ export function ErpLayout() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div
               className="hidden xl:flex items-center gap-1.5 text-xs font-mono-num px-2.5 py-1 rounded-lg border"
               style={{
@@ -547,9 +563,9 @@ export function ErpLayout() {
               <span>{formatTime12(clock)}</span>
             </div>
 
-            <LanguageToggle />
+            <LanguageToggle compact />
 
-            <span className="inline-flex items-center gap-1.5 text-xs" style={{ color: 'var(--color-ink-muted)' }}>
+            <span className="hidden md:inline-flex items-center gap-1.5 text-xs" style={{ color: 'var(--color-ink-muted)' }}>
               <span className="h-2 w-2 rounded-full bg-green-500" />
               Online
             </span>
@@ -782,10 +798,38 @@ export function ErpLayout() {
               )}
             </div>
           </div>
+          </div>
+
+          {/* Expandable Mobile Search Bar (< sm) */}
+          {mobileSearchOpen && (
+            <div
+              className="sm:hidden px-2.5 pb-2.5 pt-1 border-t"
+              style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}
+            >
+              <div className="relative">
+                <Search
+                  className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style={{ color: 'var(--color-ink-muted)' }}
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t('nav.searchPlaceholder')}
+                  className="w-full rounded-lg border pl-8 pr-3 py-1.5 text-sm"
+                  style={{
+                    backgroundColor: 'var(--color-surface-subtle)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-ink)',
+                  }}
+                />
+              </div>
+            </div>
+          )}
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 p-4 sm:p-6 w-full min-w-0">
+        <main className="flex-1 p-3 sm:p-6 w-full min-w-0">
           <Outlet key={smsRefreshKey} />
         </main>
       </div>

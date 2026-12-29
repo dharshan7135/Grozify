@@ -78,16 +78,16 @@ export function StorefrontHeader({
     >
       {/* Primary Header Row (Amazon.in Dark Navy Bar) */}
       <div
-        className="w-full px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3 text-white"
+        className="w-full px-2.5 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 gap-y-2 sm:gap-3 text-white"
         style={{ backgroundColor: '#15291D' }}
       >
         {/* Brand Identity + Deliver To */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <Link to={baseShopPath || '/'} className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink">
+          <Link to={baseShopPath || '/'} className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <img
               src="/SMS.png"
               alt={store.storeName || 'Sri Murugan Stores'}
-              className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl object-contain bg-[#FFFCDD] p-0.5 shrink-0"
+              className="h-7 w-7 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl object-contain bg-[#FFFCDD] p-0.5 shrink-0"
             />
             <div className="min-w-0">
               <div className="font-display font-extrabold text-sm sm:text-base leading-tight truncate flex items-center gap-1.5 text-white">
@@ -99,7 +99,7 @@ export function StorefrontHeader({
                   .in
                 </span>
               </div>
-              <div className="text-[10px] truncate max-w-[95px] sm:max-w-none text-white/75">
+              <div className="hidden min-[380px]:block text-[10px] truncate max-w-[78px] sm:max-w-none text-white/75">
                 {store.storeName || 'Sri Murugan Stores'}
               </div>
             </div>
@@ -340,7 +340,7 @@ export function StorefrontHeader({
 
       {/* Spotlight Secondary Nav Bar */}
       <div
-        className="relative border-t overflow-x-auto sf-no-scrollbar text-white"
+        className="relative border-t overflow-x-auto overflow-y-hidden sf-no-scrollbar text-white"
         style={{
           backgroundColor: '#1B3324',
           borderColor: 'rgba(255,252,221,0.1)',
