@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     erp_workspace_root: str = str(Path(__file__).resolve().parents[2])
     chroma_persist_dir: str = str(Path(__file__).resolve().parents[1] / "data" / "chroma")
-    ollama_base_url: str = "http://localhost:11434"
+    ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:1.5b-instruct"
     llama_server_url: str = "http://127.0.0.1:11435"
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"

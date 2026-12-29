@@ -1,7 +1,9 @@
 import asyncio
 import json
 import re
+from datetime import datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -96,12 +98,14 @@ def _ground_tool_calls(
     tools = list(llm_tools)
     tool_names = {t["tool"] for t in tools}
 
-    # 0a. UI Theme / Dark Mode / Light Mode switching
+    # 0a. UI Theme / Dark Mode / Light Mode switching (can combine with other actions like "switch to dark mode and open billing")
     if any(k in lower for k in ("dark mode", "dark theme", "night mode", "light mode", "light theme", "toggle theme", "change theme")):
         target_theme = "dark" if ("dark" in lower or "night" in lower) else ("light" if "light" in lower else "toggle")
         if "set_ui_theme" not in tool_names:
             tools.append({"tool": "set_ui_theme", "args": {"theme": target_theme}})
-        return tools
+            tool_names.add("set_ui_theme")
+        if not any(w in lower for w in (" and ", " then ", " also ", "open ", "show ", "create ", "check ")):
+            return tools
 
     # 0b. UI Language switching (including short forms like "To Tamil", "Tamil", "To English")
     if (
@@ -111,7 +115,9 @@ def _ground_tool_calls(
         target_lang = "ta" if ("tamil" in lower or "தமிழ்" in lower) else "en"
         tools = [t for t in tools if t["tool"] != "set_ui_language"]
         tools.append({"tool": "set_ui_language", "args": {"language": target_lang}})
-        return tools
+        tool_names.add("set_ui_language")
+        if not any(w in lower for w in (" and ", " then ", " also ", "open ", "show ", "create ", "check ")):
+            return tools
 
     # 0c. Profit improvement / business advisory / strategy questions
     if any(k in lower for k in ("how to increase", "increase profit", "improve profit", "boost profit", "overall profit", "grow sales", "reduce loss", "business advice", "margin", "லாபம் அதிகரிக்க")):
@@ -170,7 +176,7 @@ def _ground_tool_calls(
         return tools
 
     # 2b. Supplier / Purchase Order Kanban pipeline queries (TO_ORDER, DELIVERY_IN_PROGRESS, RECEIVED, VERIFIED)
-    if any(
+    if "clear" not in lower and any(
         k in lower
         for k in (
             "to order",
@@ -328,7 +334,7 @@ def _ground_tool_calls(
             return tools
 
     # 2j. Purchase Order delete or tracking update (e.g., "delete PO-1001" or "mark PO-1001 received")
-    po_m = re.search(r"\b(PO[-A-Z0-9]+)\b", message, re.IGNORECASE)
+    po_m = re.search(r"\b(PO[-A-Z]*\d+[-A-Z0-9]*)\b", message, re.IGNORECASE)
     if po_m:
         po_num = po_m.group(1).upper()
         if any(v in lower for v in ("delete", "remove", "cancel")):
@@ -491,10 +497,27 @@ def _ground_tool_calls(
             tools.append({"tool": "prepare_bill", "args": {"items": extracted, "paymentMethod": "CASH"}})
             return tools
 
-    # 2n. Product search / rack / price / stock lookup
-    if not tools and any(k in lower for k in ("find ", "search ", "where is ", "locate ", "rack of", "price of", "rate of", "stock of", "தேடு", "எங்கே")):
+    # 2n. Product search / rack / price / stock / availability lookup
+    if not tools and any(
+        k in lower
+        for k in (
+            "find ",
+            "search ",
+            "where is ",
+            "locate ",
+            "rack of",
+            "price of",
+            "rate of",
+            "stock of",
+            "how much ",
+            "available",
+            "in stock",
+            "தேடு",
+            "எங்கே",
+        )
+    ):
         q = re.sub(
-            r"\b(find|search|check|locate|where is|rack of|stock of|price of|rate of|show|product|item|engae|iruku|irukku|தேடு|எங்கே|பொருள்)\b",
+            r"\b(find|search|check|locate|where is|how much|is|are|there|available|in stock|rack of|stock of|price of|rate of|show|product|item|engae|iruku|irukku|தேடு|எங்கே|பொருள்)\b",
             " ",
             message,
             flags=re.IGNORECASE,
@@ -523,6 +546,388 @@ def _ground_tool_calls(
         return tools
 
     return tools
+
+
+_BASE_CONVERSATIONAL_IDENTITY = (
+    "You are SMS, the intelligent AI companion for Sree Murugan Stores.\n"
+    "You communicate naturally with the store owner and authorized users.\n"
+    "You understand English, Tamil, and Tanglish.\n"
+    "You can have ordinary conversations, answer general questions, explain ERP features, "
+    "retrieve actual store information, navigate modules, and perform approved ERP operations.\n"
+    "You are not restricted to exact predefined user commands. Understand the meaning behind the user's words.\n"
+    "Never invent database information or claim that an operation succeeded without verification.\n"
+    "If you do not know something, explain it naturally.\n"
+    "Be friendly, concise, helpful, and conversational.\n"
+    "Do not expose internal implementation details, source code, file references, or retrieval metadata in normal conversations."
+)
+
+_REFUSAL_MARKERS = (
+    "i'm sorry, but i can't assist",
+    "i am sorry, but i can't assist",
+    "cannot assist with that request",
+    "can't assist with that request",
+    "cannot help with that request",
+    "not supported in this version",
+    "i cannot fulfill this request",
+    "as an ai, i cannot",
+)
+
+_TIME_MARKERS = (
+    "what time",
+    "current time",
+    "time is it",
+    "time now",
+    "time enna",
+    "mani enna",
+    "ippo time",
+    "ippo mani",
+    "time sollu",
+    "நேரம் என்ன",
+    "மணி என்ன",
+    "இப்போ மணி",
+    "what is the date",
+    "today's date",
+    "today date",
+    "innaiku date",
+)
+
+_GREETING_WORDS = {
+    "hi",
+    "hello",
+    "hey",
+    "hii",
+    "helo",
+    "vanakkam",
+    "வணக்கம்",
+    "good morning",
+    "good afternoon",
+    "good evening",
+    "gm",
+    "ge",
+}
+
+_EXPLANATION_MARKERS = (
+    "explain",
+    "what is ",
+    "what are ",
+    "how does ",
+    "how do ",
+    "how billing works",
+    "how it works",
+    "can you explain",
+    "tell me about",
+    "what can you do",
+    "what do you do",
+    "don't understand",
+    "do not understand",
+    "explain it simply",
+    "simpler",
+    "puriyala",
+    "புரியல",
+    "விளக்கு",
+)
+
+_ERP_DOMAIN_KEYWORDS = (
+    "billing",
+    "bill",
+    "invoice",
+    "pos",
+    "inventory",
+    "stock",
+    "supplier",
+    "suppliers",
+    "purchase order",
+    "po ",
+    "rack",
+    "expiry",
+    "customer",
+    "credit",
+    "loyalty",
+    "expense",
+    "employee",
+    "payroll",
+    "attendance",
+    "storefront",
+    "quotation",
+    "sree murugan",
+    "our erp",
+    "this erp",
+    "in erp",
+    "our store",
+    "modules",
+    "பில்",
+    "ஸ்டாக்",
+    "சப்ளையர்",
+)
+
+_READ_ACTION_MARKERS = (
+    "how much",
+    "how many",
+    "available",
+    "in stock",
+    "low stock",
+    "low-stock",
+    "out of stock",
+    "show ",
+    "list ",
+    "find ",
+    "search ",
+    "check ",
+    "get ",
+    "view ",
+    "count",
+    "எவ்வளவு",
+    "இருக்கு",
+)
+
+_WRITE_TOOLS = {
+    "prepare_bill",
+    "create_bill",
+    "adjust_inventory_stock",
+    "update_online_order_status",
+    "record_customer_credit_payment",
+    "record_expense",
+    "delete_purchase_order",
+    "update_purchase_order_tracking",
+    "adjust_customer_loyalty_points",
+    "set_ui_theme",
+    "set_ui_language",
+}
+
+
+def _get_kolkata_now() -> datetime:
+    try:
+        return datetime.now(ZoneInfo("Asia/Kolkata"))
+    except Exception:
+        return datetime.now(timezone(timedelta(hours=5, minutes=30)))
+
+
+def _is_explicit_code_ref_request(message: str) -> bool:
+    lower = (message or "").lower()
+    return any(
+        k in lower
+        for k in (
+            "file path",
+            "filepath",
+            "which file",
+            "what file",
+            "line number",
+            "source file",
+            "source code",
+            "code reference",
+            "codebase file",
+            "cite file",
+            "where in the code",
+        )
+    )
+
+
+def _language_style_instruction(lang: str, message: str) -> str:
+    if lang == "ta":
+        return "Reply in natural, conversational Tamil (தமிழ்) matching the user's tone."
+    if lang == "tanglish":
+        return (
+            "Reply in simple, natural Tanglish (everyday Tamil words written in English letters like 'boss', 'irukku', 'irukken', 'sollunga', 'panna', 'venum', 'time'). "
+            "Do NOT invent weird or nonsensical words; keep it short, clear, and natural."
+        )
+    return "Reply in natural, friendly, concise English."
+
+
+def _looks_like_gibberish(text: str, lang: str, user_message: str = "") -> bool:
+    lower = (text or "").lower().strip()
+    if not lower:
+        return True
+    # Known small-model Tanglish/Tamil hallucination patterns or CJK/Cyrillic bleed
+    if re.search(r"[\u4e00-\u9fff\u0400-\u04ff]", text):
+        return True
+    if any(bad in lower for bad in ("uthiriyuma", "thiriyuma", "sivam,", "thirunavukararu", "kudi ", "நமக்கள்", "நமக்க,", "முக்கியமாக இருக்கிறான்")):
+        return True
+    if re.match(r"^[ea],\s+", lower):
+        return True
+    if re.search(r"(.{10,})\1{2,}", text):
+        return True
+    words = lower.split()
+    if len(words) >= 8 and len(set(words)) / len(words) < 0.4:
+        return True
+    if user_message and lower.rstrip("?.!") == user_message.lower().strip().rstrip("?.!"):
+        return True
+    return False
+
+
+def _looks_like_refusal(text: str) -> bool:
+    lower = (text or "").lower().strip()
+    return any(m in lower for m in _REFUSAL_MARKERS)
+
+
+def _sanitize_conversational_reply(text: str, explicit_refs: bool = False) -> str:
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return ""
+    if not explicit_refs:
+        # Strip bracketed file/line tags like [StorefrontHero.jsx L190] or (formatters.js L1)
+        cleaned = re.sub(
+            r"[\[\(][^\]\)]*\.(?:jsx?|tsx?|py|sql|css|json)\s*(?:L\d+(?:-\d+)?)?[\]\)]",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+        # Strip bare inline file:line references if leaked
+        cleaned = re.sub(
+            r"\b[A-Za-z0-9_/-]+\.(?:jsx?|tsx?|py)\s+L\d+\b",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return cleaned
+
+
+def _build_rag_query(message: str, history: list[dict[str, str]] | None = None) -> str:
+    rag_query = message
+    if len(message.split()) <= 6 and history:
+        prev_user = next(
+            (h.get("content", "") for h in reversed(history) if h.get("role") == "user" and h.get("content")),
+            "",
+        )
+        if prev_user:
+            rag_query = f"{prev_user} {message}"
+    return rag_query
+
+
+def _filter_relevant_rag_chunks(message: str, chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    lower = (message or "").lower()
+    wants_storefront = any(k in lower for k in ("storefront", "hero", "landing", "website", "customer site"))
+    filtered = [
+        c for c in chunks
+        if wants_storefront or "storefront" not in str(c.get("rel_path", "")).lower()
+    ]
+    return filtered or chunks
+
+
+def _natural_conversational_fallback(message: str, lang: str) -> str:
+    lower = (message or "").lower()
+    if lang == "tanglish":
+        if "ellame" in lower or "theriyuma" in lower:
+            return "Ellame theriyadhu boss! Aana unga Sree Murugan Stores ERP-ku related-a enna venumnaalum help panna try panren!"
+        if "panra" in lower or "pandringa" in lower:
+            return "Unga store management-ku ready-a irukken boss! Enna help venum?"
+        return "Sollunga boss! Unga Sree Murugan Stores ERP-la naan epdi help pannalam?"
+    if lang == "ta":
+        return "வணக்கம்! உங்கள் ஸ்ரீ முருகன் ஸ்டோர்ஸ் ERP வேலைகளுக்கு உதவத் தயாராக இருக்கிறேன். என்ன உதவி வேண்டும்?"
+    if "who are you" in lower:
+        return "I'm SMS, your Sree Murugan Stores ERP companion. I can help with inventory, billing, suppliers, and store analytics."
+    if "how are you" in lower:
+        return "I'm doing great! Ready to help you manage the store."
+    return "I'm here to help with your Sree Murugan Stores ERP or answer your questions. What would you like to do?"
+
+
+def _classify_query(
+    message: str,
+    grounded_tools: list[dict[str, Any]],
+    history: list[dict[str, str]] | None = None,
+) -> str:
+    text = (message or "").strip()
+    lower = text.lower()
+    stripped = re.sub(r"[^\w\s\u0B80-\u0BFF]", "", lower).strip()
+
+    # 1. Time / Date queries
+    if any(m in lower for m in _TIME_MARKERS):
+        return "TIME_QUERY"
+
+    # 2. Pure greetings
+    if stripped in _GREETING_WORDS or (len(stripped.split()) <= 3 and any(stripped.startswith(g + " ") for g in _GREETING_WORDS)):
+        return "GREETING"
+
+    # 3. Conversation meta-questions (referring to earlier turns or asking for simpler explanation)
+    if any(
+        k in lower
+        for k in (
+            "ask you earlier",
+            "asked you earlier",
+            "what did i ask",
+            "earlier question",
+            "previous question",
+            "don't understand",
+            "do not understand",
+            "explain it simply",
+            "explain simply",
+            "simpler",
+            "puriyala",
+            "புரியல",
+        )
+    ):
+        return "CASUAL_CONVERSATION"
+
+    # 4. Ambiguous quantity + product action without explicit target (bill vs stock vs PO)
+    ambiguous_add = re.search(
+        r"^\s*(?:add|put|include|enter)\s+\d+(?:\.\d+)?\s*(?:kg|g|grams?|l|ltr|litres?|packets?|pcs|pieces|units?|bags?|bottles?)?\s+(?:of\s+)?[a-z\u0B80-\u0BFF]",
+        lower,
+    )
+    has_explicit_target = any(
+        t in lower
+        for t in (
+            "bill",
+            "invoice",
+            "cart",
+            "pos",
+            "stock",
+            "inventory",
+            "damage",
+            "purchase order",
+            "po ",
+            "supplier",
+            "expense",
+            "points",
+            "loyalty",
+        )
+    )
+    if ambiguous_add and not has_explicit_target:
+        return "CLARIFICATION_REQUIRED"
+
+    # 5. Explanatory / conceptual questions ("Explain inventory management", "What is ERP?", "What can you do?")
+    is_explanatory = any(m in lower for m in _EXPLANATION_MARKERS)
+    if is_explanatory and not any(v in lower for v in ("open ", "go to ", "navigate ", "create ", "add ", "delete ")):
+        if any(k in lower for k in _ERP_DOMAIN_KEYWORDS) or any(
+            k in lower for k in ("you do", "your features", "can you", "help me with", "capabilities")
+        ):
+            return "ERP_KNOWLEDGE"
+        return "GENERAL_KNOWLEDGE"
+
+    # 6. Grounded ERP tool operations / navigation
+    if grounded_tools:
+        tool_names = [t.get("tool", "") for t in grounded_tools]
+        if len(grounded_tools) > 1 and any(t != "navigate_erp" for t in tool_names):
+            return "MULTI_STEP_TASK"
+        if tool_names == ["navigate_erp"]:
+            return "ERP_NAVIGATION"
+        if any(t in _WRITE_TOOLS for t in tool_names):
+            return "ERP_WRITE_OPERATION"
+        return "ERP_READ_OPERATION"
+
+    # 7. Ungrounded ERP read/write/navigation signals (e.g. "How much rice is available?")
+    has_read_signal = any(m in lower for m in _READ_ACTION_MARKERS)
+    has_erp_signal = any(k in lower for k in _ERP_DOMAIN_KEYWORDS) or any(
+        w in lower for w in ("rice", "dal", "oil", "sugar", "atta", "product", "item", "price", "mrp")
+    )
+    if has_read_signal and (has_erp_signal or "?" in text):
+        # Distinguish "What is X?" general knowledge from store availability/lookup
+        if lower.startswith(("what is ", "who is ", "why is ")) and not any(
+            a in lower for a in ("available", "in stock", "price", "our ", "store")
+        ):
+            return "GENERAL_KNOWLEDGE"
+        return "ERP_READ_OPERATION"
+
+    if has_erp_signal:
+        return "ERP_KNOWLEDGE"
+
+    # 8. General knowledge vs casual conversation
+    if any(k in lower for k in ("how are you", "how r u", "who are you", "epdi iruk", "enna panra", "சௌக்கியமா")):
+        return "CASUAL_CONVERSATION"
+    if any(lower.startswith(p) for p in ("what is ", "why ", "how ", "define ", "tell me what ")) and len(lower.split()) >= 3:
+        return "GENERAL_KNOWLEDGE"
+
+    return "CASUAL_CONVERSATION"
 
 
 class SmsOrchestrator:
@@ -563,26 +968,32 @@ class SmsOrchestrator:
         system_prompt: str,
         user_message: str,
         history: list[dict[str, str]] | None = None,
+        json_mode: bool = True,
+        temperature: float = 0.1,
     ) -> str:
         messages = [{"role": "system", "content": system_prompt}]
-        for h in (history or [])[-4:]:
+        for h in (history or [])[-6:]:
             role = h.get("role")
             content = h.get("content")
             if role in ("user", "assistant") and content:
-                messages.append({"role": role, "content": content})
+                messages.append({"role": role, "content": content[:400]})
         messages.append({"role": "user", "content": user_message})
 
+        llama_payload: dict[str, Any] = {
+            "model": settings.ollama_model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": 350,
+        }
+        if json_mode:
+            llama_payload["response_format"] = {"type": "json_object"}
+
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=1.5)) as client:
                 for attempt in range(4):
                     r = await client.post(
                         f"{settings.llama_server_url}/v1/chat/completions",
-                        json={
-                            "model": settings.ollama_model,
-                            "messages": messages,
-                            "temperature": 0.1,
-                            "response_format": {"type": "json_object"},
-                        },
+                        json=llama_payload,
                     )
                     if r.status_code == 200:
                         return r.json()["choices"][0]["message"]["content"]
@@ -593,16 +1004,20 @@ class SmsOrchestrator:
         except Exception:
             pass
 
+        ollama_payload: dict[str, Any] = {
+            "model": settings.ollama_model,
+            "stream": False,
+            "messages": messages,
+            "options": {"temperature": temperature, "num_predict": 350},
+        }
+        if json_mode:
+            ollama_payload["format"] = "json"
+
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=3.0)) as client:
                 resp = await client.post(
                     f"{settings.ollama_base_url}/api/chat",
-                    json={
-                        "model": settings.ollama_model,
-                        "stream": False,
-                        "format": "json",
-                        "messages": messages,
-                    },
+                    json=ollama_payload,
                 )
                 resp.raise_for_status()
                 return resp.json().get("message", {}).get("content", "")
@@ -620,22 +1035,203 @@ class SmsOrchestrator:
     ) -> dict[str, Any]:
         lang = detect_language(message)
         perms = permissions or []
-        code_context = self.indexer.search(message, top_k=5)
+        explicit_refs = _is_explicit_code_ref_request(message)
 
-        tools_summary = [
-            {"name": t.name, "args": [p.name for p in t.parameters]}
-            for t in ERP_TOOLS
-        ]
+        # Pre-ground deterministic ERP tools to inform classification
+        grounded_preview = _ground_tool_calls(message, [], llm_reply="")
+        category = _classify_query(message, grounded_preview, history=history)
+        language_instruction = _language_style_instruction(lang, message)
+
+        # Path A: Current time / date in Asia/Kolkata
+        if category == "TIME_QUERY":
+            now_ist = _get_kolkata_now()
+            time_str_12 = now_ist.strftime("%I:%M %p").lstrip("0")
+            date_str = now_ist.strftime("%A, %d %B %Y")
+            system_prompt = (
+                f"{_BASE_CONVERSATIONAL_IDENTITY}\n"
+                f"{language_instruction}\n"
+                f"CURRENT_LOCAL_TIME (Asia/Kolkata): {time_str_12} on {date_str}.\n"
+                "Answer the user's time/date question naturally, concisely, and warmly using this exact local time. "
+                "Do not output JSON or file paths."
+            )
+            reply = await self._call_llm(system_prompt, message, history=history, json_mode=False, temperature=0.2)
+            reply = _sanitize_conversational_reply(reply, explicit_refs=False)
+            hour_token = now_ist.strftime("%I").lstrip("0")
+            has_real_time = hour_token in reply and ("am" in reply.lower() or "pm" in reply.lower()) and "?" not in reply
+            if not reply or _looks_like_refusal(reply) or _looks_like_gibberish(reply, lang, message) or not has_real_time:
+                if lang == "tanglish":
+                    reply = f"Ippo time {time_str_12} IST ({date_str}) boss!"
+                elif lang == "ta":
+                    reply = f"இப்போது நேரம் {time_str_12} IST ({date_str})."
+                else:
+                    reply = f"It is currently {time_str_12} IST ({date_str})."
+            return {
+                "intent": "TIME_QUERY",
+                "language": lang,
+                "steps": [],
+                "tool_calls": [],
+                "reply": reply,
+                "code_references": [],
+            }
+
+        # Path B: Ambiguous operational request -> ask one clear clarification question
+        if category == "CLARIFICATION_REQUIRED":
+            system_prompt = (
+                f"{_BASE_CONVERSATIONAL_IDENTITY}\n"
+                f"{language_instruction}\n"
+                "The user's request could mean more than one ERP action (for example: adding an item to a customer bill/invoice, "
+                "adding stock to inventory, or creating a supplier purchase order). "
+                "Ask ONE short, friendly clarification question to confirm what they want to do. "
+                "Do not claim any action was executed yet. Do not output JSON or file paths."
+            )
+            reply = await self._call_llm(system_prompt, message, history=history, json_mode=False, temperature=0.2)
+            reply = _sanitize_conversational_reply(reply, explicit_refs=False)
+            claims_execution = any(
+                w in reply.lower()
+                for w in ("adding ", "added ", "i have added", "created ", "updated ", "sure, adding")
+            )
+            if not reply or _looks_like_refusal(reply) or _looks_like_gibberish(reply, lang, message) or claims_execution or "?" not in reply:
+                if lang == "tanglish":
+                    reply = "Idha customer bill-la add pannanuma, illa inventory stock-la add pannanuma boss?"
+                elif lang == "ta":
+                    reply = "இதை வாடிக்கையாளர் பில்லில் சேர்க்கவா, அல்லது ஸ்டாக் இருப்பு (Inventory)-ல் சேர்க்கவா?"
+                else:
+                    reply = (
+                        "Just to confirm — would you like to add this to a customer bill, update inventory stock, or create a supplier purchase order?"
+                    )
+            return {
+                "intent": "CLARIFICATION_REQUIRED",
+                "language": lang,
+                "steps": [],
+                "tool_calls": [],
+                "reply": reply,
+                "code_references": [],
+            }
+
+        # Path C: Greeting, Casual Conversation, or General Knowledge (NO RAG, NO 37-tool dump)
+        if category in ("GREETING", "CASUAL_CONVERSATION", "GENERAL_KNOWLEDGE"):
+            extra_hint = ""
+            if category == "GENERAL_KNOWLEDGE":
+                extra_hint = (
+                    "Answer the general question clearly, accurately, and concisely. "
+                    "If helpful, briefly connect it to how retail stores use it, without inventing fake store numbers."
+                )
+            else:
+                extra_hint = (
+                    "Respond warmly and naturally like a helpful human store companion. "
+                    "If the user asks what you asked earlier or to explain something simpler, use the conversation history."
+                )
+            system_prompt = (
+                f"{_BASE_CONVERSATIONAL_IDENTITY}\n"
+                f"{language_instruction}\n"
+                f"{extra_hint}\n"
+                "Never refuse harmless conversation or general questions. Do not output JSON, code blocks, or file paths."
+            )
+            reply = await self._call_llm(system_prompt, message, history=history, json_mode=False, temperature=0.35)
+            reply = _sanitize_conversational_reply(reply, explicit_refs=False)
+            if not reply or _looks_like_refusal(reply) or _looks_like_gibberish(reply, lang, message):
+                reply = _natural_conversational_fallback(message, lang)
+            return {
+                "intent": category,
+                "language": lang,
+                "steps": [],
+                "tool_calls": [],
+                "reply": reply,
+                "code_references": [],
+            }
+
+        # Path D: ERP Knowledge / How-to / Capabilities (RAG internal only, no leaked refs unless requested)
+        if category == "ERP_KNOWLEDGE":
+            rag_query = _build_rag_query(message, history)
+            raw_context = self.indexer.search(rag_query, top_k=6)
+            filtered_context = _filter_relevant_rag_chunks(message, raw_context)
+            internal_notes = "\n".join(
+                f"- {c['snippet'][:360]}" for c in filtered_context[:4]
+            )
+            modules_overview = ", ".join(m.name for m in ERP_MODULES)
+            system_prompt = (
+                f"{_BASE_CONVERSATIONAL_IDENTITY}\n"
+                f"{language_instruction}\n"
+                f"AVAILABLE_ERP_MODULES: {modules_overview}\n"
+                f"INTERNAL_ERP_NOTES:\n{internal_notes}\n\n"
+                "Explain the answer clearly in plain, user-friendly language based on the ERP's real capabilities. "
+                "Do NOT mention file names, .jsx/.js/.py paths, line numbers, or raw JSON unless the user explicitly asked for source references."
+            )
+            reply = await self._call_llm(system_prompt, message, history=history, json_mode=False, temperature=0.25)
+            reply = _sanitize_conversational_reply(reply, explicit_refs=explicit_refs)
+            if not reply or _looks_like_refusal(reply):
+                reply = (
+                    "In our Sree Murugan Stores ERP, I can help you with Billing & POS, Stock & Inventory, "
+                    "Supplier Management, Purchase Orders, Customer Credit, Analytics, and Store Settings."
+                )
+            return {
+                "intent": "ERP_KNOWLEDGE",
+                "language": lang,
+                "steps": [],
+                "tool_calls": [],
+                "reply": reply,
+                "code_references": (
+                    [
+                        {"rel_path": c["rel_path"], "start_line": c["start_line"], "end_line": c["end_line"]}
+                        for c in filtered_context[:4]
+                    ]
+                    if explicit_refs
+                    else []
+                ),
+            }
+
+        # Path E: ERP Navigation, Read/Write Operations, Multi-step Tasks
+        if category == "ERP_NAVIGATION" and grounded_preview:
+            nav_target = grounded_preview[0]["args"]
+            nav_label = nav_target.get("label", "the requested module")
+            nav_prompt = (
+                f"{_BASE_CONVERSATIONAL_IDENTITY}\n"
+                f"{language_instruction}\n"
+                f"You are opening {nav_label} for the user right now. Reply in ONE short, friendly sentence. "
+                "Do not output JSON or file paths."
+            )
+            nav_reply = await self._call_llm(nav_prompt, message, history=history, json_mode=False, temperature=0.2)
+            nav_reply = _sanitize_conversational_reply(nav_reply, explicit_refs=False)
+            if not nav_reply or _looks_like_refusal(nav_reply) or _looks_like_gibberish(nav_reply, lang, message):
+                if lang == "ta":
+                    nav_reply = f"{nav_label} திறக்கப்படுகிறது."
+                elif lang == "tanglish":
+                    nav_reply = f"{nav_label} open panren boss!"
+                else:
+                    nav_reply = f"Opening {nav_label}."
+            return {
+                "intent": category,
+                "language": lang,
+                "steps": [f"Navigating to {nav_label} ({nav_target.get('route', '')})"],
+                "tool_calls": grounded_preview,
+                "reply": nav_reply,
+                "code_references": [],
+            }
+
+        rag_query = _build_rag_query(message, history)
+        raw_context = self.indexer.search(rag_query, top_k=4) if explicit_refs else []
+        if grounded_preview:
+            grounded_names = {t["tool"] for t in grounded_preview} | {"navigate_erp"}
+            tools_summary = [
+                {"name": t.name, "args": [p.name for p in t.parameters]}
+                for t in ERP_TOOLS
+                if t.name in grounded_names
+            ]
+        else:
+            tools_summary = [
+                {"name": t.name, "args": [p.name for p in t.parameters]}
+                for t in ERP_TOOLS
+            ]
         routes_summary = [{"route": route, "label": label} for _, route, label in ROUTE_KEYWORDS]
         rag_snippets = [
-            f"[{c['rel_path']} L{c['start_line']}] {c['snippet'][:420]}"
-            for c in code_context
+            f"[{c['rel_path']} L{c['start_line']}] {c['snippet'][:360]}"
+            for c in raw_context
         ]
 
         system_prompt = (
-            "You are SMS, an experienced Senior Full-Stack ERP Developer AND Departmental Store Operations Manager for Sree Murugan Stores.\n"
-            "Understand English, Tamil, and Tanglish deeply. NEVER claim you changed theme, opened a page, or created a record without calling the matching tool!\n"
-            "For codebase/architecture questions, answer accurately using CODEBASE_CONTEXT (citing exact files/functions). For business/profit advice, use get_profit_improvement_insights.\n"
+            f"{_BASE_CONVERSATIONAL_IDENTITY}\n"
+            f"{language_instruction}\n"
+            "NEVER claim you changed theme, opened a page, or created/updated a record without calling the matching tool!\n"
             "Examples:\n"
             '- "Switch to dark mode" -> {"reply":"Switching to dark mode.","steps":["Applying dark theme"],"tool_calls":[{"tool":"set_ui_theme","args":{"theme":"dark"}}]}\n'
             '- "How to increase overall profit?" -> {"reply":"Analyzing live margins, expenses, and stock risks.","steps":["Analyzing 30-day profit, expenses & expiry risks"],"tool_calls":[{"tool":"get_profit_improvement_insights","args":{"days":30}}]}\n'
@@ -645,11 +1241,11 @@ class SmsOrchestrator:
             f"USER_PERMISSIONS: {json.dumps(perms)}\n"
             f"LIVE_ERP_SNAPSHOT: {json.dumps(erp_snapshot or {})}\n"
             f"ERP_ROUTES: {json.dumps(routes_summary)}\n"
-            f"ERP_TOOLS: {json.dumps(tools_summary)}\n"
-            f"CODEBASE_CONTEXT: {json.dumps(rag_snippets)}"
+            f"ERP_TOOLS: {json.dumps(tools_summary)}"
+            + (f"\nCODEBASE_CONTEXT: {json.dumps(rag_snippets)}" if rag_snippets else "")
         )
 
-        content = await self._call_llm(system_prompt, message, history=history)
+        content = await self._call_llm(system_prompt, message, history=history, json_mode=True, temperature=0.1)
         try:
             parsed = json.loads(content)
         except json.JSONDecodeError as exc:
@@ -659,6 +1255,7 @@ class SmsOrchestrator:
         if not raw_calls and isinstance(parsed.get("tool_call"), dict):
             raw_calls = [parsed["tool_call"]]
 
+        valid_routes = {route for _, route, _ in ROUTE_KEYWORDS} | {"/dashboard", "/settings", "/products"}
         valid_tools = []
         for tc in raw_calls:
             if not isinstance(tc, dict):
@@ -671,22 +1268,40 @@ class SmsOrchestrator:
                         targs = json.loads(targs)
                     except Exception:
                         targs = {}
-                valid_tools.append({"tool": tname, "args": targs if isinstance(targs, dict) else {}})
+                if not isinstance(targs, dict):
+                    targs = {}
+                if tname == "navigate_erp" and targs.get("route") not in valid_routes:
+                    continue
+                valid_tools.append({"tool": tname, "args": targs})
 
-        llm_reply = str(parsed.get("reply") or "").strip()
+        llm_reply = _sanitize_conversational_reply(str(parsed.get("reply") or "").strip(), explicit_refs=explicit_refs)
         grounded_tools = _ground_tool_calls(message, valid_tools, llm_reply=llm_reply)
+        if grounded_tools and (
+            _looks_like_refusal(llm_reply)
+            or "don't have access" in llm_reply.lower()
+            or "do not have access" in llm_reply.lower()
+        ):
+            llm_reply = "Checking live store records now."
+        if category == "ERP_READ_OPERATION" and grounded_tools and not erp_snapshot:
+            # Prevent 1.5B model from inventing stock numbers/prices before the tool executes
+            if re.search(r"\b\d+(?:\.\d+)?\s*(?:kg|g|grams?|l|ltr|litres?|packets?|pcs|units?|₹|rs\.?)\b", llm_reply, re.IGNORECASE):
+                llm_reply = "Checking live store inventory records now."
         steps = parsed.get("steps") or [
             f"Executing {t['tool'].replace('_', ' ')}" for t in grounded_tools
         ]
 
         return {
-            "intent": "llm_planned",
+            "intent": category,
             "language": lang,
             "steps": steps,
             "tool_calls": grounded_tools,
             "reply": llm_reply or ("Done." if grounded_tools else "Here is what I found."),
-            "code_references": [
-                {"rel_path": c["rel_path"], "start_line": c["start_line"], "end_line": c["end_line"]}
-                for c in code_context
-            ],
+            "code_references": (
+                [
+                    {"rel_path": c["rel_path"], "start_line": c["start_line"], "end_line": c["end_line"]}
+                    for c in raw_context
+                ]
+                if explicit_refs
+                else []
+            ),
         }

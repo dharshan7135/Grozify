@@ -14,9 +14,13 @@ TANGLISH_MARKERS = {
 }
 
 TANGLISH_STRONG_MARKERS = {
-    "innaiku", "inniku", "indha", "andha", "evlo", "evalavu", "podu", "pannu",
-    "pannungo", "sollu", "sollungo", "kaattu", "kaatu", "venum", "vendum",
-    "iruku", "irukku", "porul", "sarakku", "kuraindha", "kammi", "eduthu",
+    "innaiku", "inniku", "indha", "andha", "evlo", "evalavu", "evvalavu",
+    "podu", "pannu", "panna", "pannungo", "panra", "pandringa", "pannunga",
+    "sollu", "sollungo", "sollunga", "kaattu", "kaatu", "venum", "vendum",
+    "iruku", "irukku", "irukken", "irukinga", "porul", "sarakku",
+    "kuraindha", "kammi", "eduthu", "dei", "unakku", "ellame", "theriyuma",
+    "theriyum", "theriyadhu", "enna", "epdi", "eppadi", "mani", "ippo",
+    "vanakkam", "puriyala", "engae", "aana", "kudu", "vaangu", "neenga",
 }
 
 

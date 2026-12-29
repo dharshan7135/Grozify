@@ -489,7 +489,7 @@ export function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <div className="xl:col-span-8 erp-card p-5 min-w-0">
+            <div className="xl:col-span-8 erp-card p-4 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
                   <h2 className="text-base font-bold">{t('dashboard.trendTitle')}</h2>
@@ -506,7 +506,7 @@ export function DashboardPage() {
                   {t('dashboard.openFullPl')}
                 </button>
               </div>
-              <div className="h-72 w-full">
+              <div className="h-80 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={charts.dailyTrend}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
@@ -522,7 +522,7 @@ export function DashboardPage() {
             </div>
 
             {/* Operational Alert Rail */}
-            <div className="xl:col-span-4 erp-card p-5 flex flex-col gap-5 min-w-0">
+            <div className="xl:col-span-4 erp-card p-4 flex flex-col gap-3 min-w-0">
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <h3 className="text-sm font-bold flex items-center gap-1.5">

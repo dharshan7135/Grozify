@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sparkles as Spark,
   X as Xmark,
   Send as SendDiagonal,
   Volume2 as SoundHigh,
@@ -13,6 +12,9 @@ import {
   Info as InfoCircle,
   Play,
   Trash2 as Trash,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
 } from 'lucide-react';
 import { smsApi, formatSmsError } from '../../services/smsApi';
 const emitDbUpdated = (detail = {}) => {
@@ -432,6 +434,7 @@ export function SmsAssistant() {
   const { setLang } = useLanguage();
 
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [confirmingId, setConfirmingId] = useState(null);
@@ -848,6 +851,7 @@ export function SmsAssistant() {
                 })),
                 toolResults: data.toolResults || [],
                 pendingConfirmation: data.pendingConfirmation || null,
+                codeReferences: data.codeReferences || [],
               }
             : m
         )
@@ -984,14 +988,18 @@ export function SmsAssistant() {
         style={{ backgroundColor: 'var(--color-active-bg)', color: 'var(--color-active-fg)' }}
         aria-label="Toggle SMS AI Assistant"
       >
-        <Spark className="h-4 w-4" />
+        <img src="/sms-hand.webp" alt="SMS" className="h-5 w-5 object-contain" />
         <span>SMS AI</span>
       </button>
 
       {/* Expandable Assistant Panel */}
       {open && (
         <div
-          className="fixed bottom-36 lg:bottom-20 right-4 left-4 sm:left-auto sm:w-[410px] h-[540px] max-h-[75vh] z-40 rounded-2xl border shadow-2xl flex flex-col overflow-hidden"
+          className={`fixed z-40 rounded-2xl border shadow-2xl flex flex-col overflow-hidden transition-all duration-200 ${
+            expanded
+              ? 'bottom-4 right-4 left-4 sm:left-auto sm:w-[680px] h-[84vh] max-h-[84vh]'
+              : 'bottom-36 lg:bottom-20 right-4 left-4 sm:left-auto sm:w-[420px] h-[560px] max-h-[78vh]'
+          }`}
           style={{
             backgroundColor: 'var(--color-surface)',
             borderColor: 'var(--color-border-strong)',
@@ -1004,7 +1012,7 @@ export function SmsAssistant() {
             style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface-subtle)' }}
           >
             <div className="flex items-center gap-2 min-w-0">
-              <Spark className="h-4 w-4 shrink-0" style={{ color: 'var(--color-accent-text)' }} />
+              <img src="/sms-hand.webp" alt="SMS" className="h-5 w-5 shrink-0 object-contain" />
               <div className="min-w-0">
                 <div className="text-sm font-bold leading-tight truncate">SMS — ERP Companion</div>
                 <div className="text-[10px] opacity-75 flex items-center gap-1.5">
@@ -1047,6 +1055,27 @@ export function SmsAssistant() {
                 title={autoSpeak ? 'Mute voice replies' : 'Enable voice replies'}
               >
                 {autoSpeak ? <SoundHigh className="h-4 w-4" /> : <SoundOff className="h-4 w-4 opacity-60" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMessages((prev) => prev.slice(0, 1));
+                  setLiveBanner(null);
+                }}
+                className="p-1.5 rounded-lg hover:bg-[var(--color-surface-hover)] cursor-pointer"
+                title="New Chat"
+                aria-label="New Chat"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpanded((e) => !e)}
+                className="hidden sm:inline-flex p-1.5 rounded-lg hover:bg-[var(--color-surface-hover)] cursor-pointer"
+                title={expanded ? 'Compact view' : 'Expand view'}
+                aria-label="Toggle expand"
+              >
+                {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               </button>
               <button
                 type="button"
@@ -1160,6 +1189,42 @@ export function SmsAssistant() {
                   )}
 
                   <div className="whitespace-pre-wrap">{m.text}</div>
+
+                  {m.id === 'welcome' && messages.length === 1 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {[
+                        '📊 Store summary',
+                        '💡 How to increase overall profit?',
+                        '📦 Show low stock products',
+                        '🌙 Switch to dark mode',
+                        '🧾 Create a bill of 2 Tata Salt',
+                      ].map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => handleSend(chip.replace(/^[^\w]+/, ''))}
+                          className="rounded-full border px-2.5 py-1 text-[11px] font-medium cursor-pointer hover:opacity-80"
+                          style={{ borderColor: 'var(--color-border-strong)', backgroundColor: 'var(--color-surface)' }}
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {Array.isArray(m.codeReferences) && m.codeReferences.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {m.codeReferences.slice(0, 3).map((ref, rIdx) => (
+                        <span
+                          key={rIdx}
+                          className="rounded px-1.5 py-0.5 text-[10px] font-mono-num border opacity-80"
+                          style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}
+                        >
+                          {ref.rel_path.split('/').pop()} L{ref.start_line}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {Array.isArray(m.toolResults) &&
                     m.toolResults.map((tr, idx) => (

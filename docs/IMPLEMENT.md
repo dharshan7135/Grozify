@@ -1,517 +1,982 @@
-# PROJECT: SMS — Smart AI Companion for Sree Murugan Stores ERP
+# PROJECT: SMS — Intelligent, Context-Aware, Agentic ERP Voice Assistant
 
-Act as a senior AI engineer, full-stack architect and autonomous agent developer.
+## 1. ROLE AND OBJECTIVE
 
-Analyse my existing Sree Murugan Stores ERP codebase and implement a powerful, multilingual, offline-first AI Agent named **SMS**.
+Act as a Senior AI Architect, Agentic AI Engineer, NLP Engineer, Python Backend Engineer and Full-Stack ERP Integration Specialist.
 
-SMS stands for the intelligent AI companion integrated throughout the Sree Murugan Stores ERP.
+Your task is to transform the existing SMS (Sree Murugan Stores) Assistant into a highly intelligent, context-aware, autonomous ERP AI Agent.
 
-The assistant must understand the entire ERP codebase, its modules, workflows, database structure, business rules, APIs and available functionalities.
+This is not a simple voice-command enhancement.
 
-It must help the owner operate the ERP using natural language through both voice and text.
+I want a fundamental transformation of the assistant's intelligence, knowledge retrieval, natural-language understanding, decision-making, task planning and execution architecture.
 
-The ultimate goal is to allow the owner to describe a business task in ordinary language and let SMS understand, navigate and perform that task using the existing ERP functionality.
+The current assistant primarily relies on predefined commands, conditions, intents and execution logic maintained in files such as `orchestrator.py`.
 
-## 1. Core Vision — An ERP-Aware Autonomous AI Agent
+It can execute predefined operations but struggles with unfamiliar sentences, complex questions, contextual references, multi-step requests and queries outside its predefined command structure.
 
-SMS must not behave like a basic chatbot that only answers questions.
+I want to eliminate this limitation.
 
-It should act as an intelligent operational agent capable of:
+The new SMS Assistant must understand the user's actual intention, reason about the request, retrieve relevant information from the entire ERP project, identify the appropriate capabilities, plan the required operations, execute them through controlled tools and verify the results.
 
-- Understanding the existing ERP application.
-- Understanding the purpose of each module.
-- Understanding available buttons, forms, tables, workflows and operations.
-- Identifying which module is required for a particular task.
-- Retrieving actual information from Supabase.
-- Navigating the ERP interface when necessary.
-- Executing available operations through authorized backend functions.
-- Completing multi-step business workflows.
-- Explaining errors and helping the user resolve them.
+The assistant must support natural human communication rather than forcing users to learn specific commands.
+
+**Primary objective:**
+
+Build a Local-First, RAG-Powered, Agentic ERP Assistant that understands the entire ERP project and can intelligently interact with its available modules, features, backend APIs, database and business workflows.
+
+Do not merely add more predefined commands. Redesign the underlying mechanism.
+
+---
+
+# 2. EXISTING TECHNOLOGY STACK
+
+Preserve and reuse the existing technologies wherever appropriate.
+
+### Existing technologies
+
+- LLM: Qwen through Ollama.
+- Speech-to-text: Faster Whisper.
+- Text-to-speech: Piper.
+- Backend: Existing Python assistant backend and existing ERP backend.
+- Frontend: Existing ERP frontend.
+- Database: Existing ERP database and its current integration.
+- Existing navigation and action execution mechanisms.
+
+### Preferred additional technologies
+
+Use open-source, locally executable technologies wherever practical.
+
+| Requirement | Preferred technology |
+|---|---|
+| LLM inference | Ollama + Qwen |
+| Speech recognition | Faster Whisper |
+| Speech generation | Piper |
+| Embedding generation | BGE-M3 or a suitable local embedding model |
+| Vector database | Qdrant |
+| Code parsing | Tree-sitter |
+| Agent orchestration | Custom Python agent architecture |
+| Knowledge retrieval | Hybrid search (semantic + keyword) |
+| API communication | Existing ERP backend APIs |
+| Data validation | Pydantic |
+| Workflow execution | Controlled tool/function calling |
+
+Do not introduce unnecessary paid APIs, cloud AI dependencies or proprietary services.
+
+Do not replace existing technologies just for the sake of using newer frameworks.
+
+Verify the actual installed model versions and their function-calling capabilities before implementation.
+
+If the selected Qwen model does not support reliable native tool calling, implement a validated structured-output mechanism or select a compatible locally available Qwen model.
+
+---
+
+# 3. FUNDAMENTAL ARCHITECTURAL TRANSFORMATION
+
+Replace the current rule-based command-centric architecture with an intelligent agent architecture.
+
+The new architecture must contain the following layers.
+
+## A. Natural Language Understanding (NLU)
+
+The assistant must understand natural human language rather than relying on exact keywords or predefined sentence patterns.
+
+It should identify:
+
+- User intent.
+- Main subject and entities.
+- Requested operation.
+- Relevant ERP module.
+- Context and references to previous conversations.
+- Conditions and constraints.
+- Missing information.
+- Whether the request requires information retrieval, navigation or an actual operation.
+
+It must understand different expressions of the same intention.
 
 Example:
 
-User: "Create a bill for two packets of Tata Salt and one Colgate toothpaste."
+All the following should be understood as requests to navigate to inventory:
 
-SMS should:
-1. Understand the billing request.
-2. Identify the billing module.
-3. Search for the actual products.
-4. Check their availability and prices.
-5. Prepare the bill.
-6. Display the bill details for confirmation.
-7. Finalize the bill only after the required confirmation.
-8. Return the invoice details.
- 
-Another example:
+- Open inventory.
+- Take me to stock management.
+- I want to see the available products.
+- Can you show the stock page?
+- Let's check our inventory.
+- Where can I manage the products?
 
-User: "Create a purchase order for all low-stock products from their respective suppliers."
+Do not create a separate hardcoded command for each sentence.
 
-SMS should:
-1. Retrieve low-stock products.
-2. Identify their assigned suppliers.
-3. Group products by supplier.
-4. Calculate the required quantities using existing business rules.
-5. Prepare separate purchase orders.
-6. Show the owner the proposed orders.
-7. Request confirmation.
-8. Create the approved purchase orders.
-9. Display the results.
+Use LLM-based semantic interpretation.
 
-SMS must use the existing ERP workflows instead of inventing alternative business processes.
+## B. Intelligent Reasoning Engine
 
-## 2. The Existing Codebase as SMS's Knowledge Source
+Use Qwen through Ollama as the central reasoning engine.
+
+The LLM should be responsible for:
+
+1. Understanding the complete user request.
+2. Identifying what information is required.
+3. Retrieving relevant ERP knowledge.
+4. Identifying available tools and capabilities.
+5. Planning the execution steps.
+6. Deciding which tools should be invoked.
+7. Interpreting tool results.
+8. Determining whether further operations are necessary.
+9. Verifying the final outcome.
+10. Generating a natural response.
+
+The reasoning engine must support multi-step operations and conditional decision-making.
+
+Avoid treating every query as a single intent classification task.
+
+## C. RAG-Based ERP Knowledge Engine
 
 This is one of the most important requirements.
 
-The entire localhost ERP codebase should act as the primary knowledge source for SMS.
+I want the entire ERP codebase to serve as the assistant's searchable knowledge source.
 
-SMS should understand the application by analysing:
+The assistant should understand the project's architecture, features, functionality and relationships.
 
-- Frontend source code.
-- React components.
+Implement a Codebase Indexing and Retrieval-Augmented Generation system.
+
+### Codebase ingestion
+
+Analyze the existing repository recursively.
+
+Index relevant files from:
+
+- Frontend components.
 - Pages and routes.
-- Navigation structure.
-- Existing modules.
-- Forms and input fields.
-- Buttons and available actions.
-- Backend APIs.
-- Express routes and controllers.
-- Database schemas.
-- Supabase tables and relationships.
+- Backend source code.
+- API endpoints.
+- Python modules.
 - Business logic.
-- Validation rules.
-- Existing workflows.
-- Error handling.
-- Project documentation.
+- Database schemas.
+- Models and relationships.
+- Service functions.
+- Utility functions.
+- Configuration documentation.
+- Existing ERP workflows.
+- Assistant implementation.
+- Relevant project documentation.
 
-### Codebase indexing and knowledge retrieval
+Exclude:
 
-Implement a codebase indexing mechanism that:
+- node_modules.
+- Python virtual environments.
+- Build and distribution folders.
+- Cache directories.
+- Git internals.
+- Compiled files.
+- Binary files.
+- Secrets and credentials.
+- Environment files containing sensitive information.
+- Generated files that do not provide meaningful project knowledge.
 
-1. Scans approved project source directories.
-2. Identifies important files and their responsibilities.
-3. Extracts module descriptions and workflows.
-4. Identifies API endpoints and their operations.
-5. Understands database schemas and relationships.
-6. Identifies existing business rules and validations.
-7. Builds a searchable knowledge index.
-8. Allows SMS to retrieve relevant codebase knowledge when answering a request.
+Never expose `.env`, API keys, passwords, tokens or other credentials to the LLM or vector database.
 
-Use an open-source local embedding model and a local vector database where semantic retrieval is useful.
+### Intelligent code processing
 
-Suggested technologies:
-- sentence-transformers for local embeddings.
-- FAISS or ChromaDB for local vector retrieval.
-- Tree-sitter or suitable source-code parsers for code analysis.
-- Local filesystem indexing with an explicit directory allowlist.
+Do not simply split source code into arbitrary character chunks.
 
-The index should be refreshed when relevant source files change.
+Use syntax-aware parsing wherever possible.
 
-IMPORTANT:
-- Do not send private source code to external AI APIs.
-- Never index `.env`, credentials, secrets, private keys, node_modules, build folders or unnecessary binary files.
-- Keep codebase indexing separate from operational database access.
-- Do not assume that merely indexing source code gives SMS permission to execute operations.
-- The codebase knowledge index must be refreshable without retraining an LLM.
+Preserve:
 
-## 3. Autonomous ERP Task Execution
+- Function definitions.
+- Class definitions.
+- Method descriptions.
+- Component names.
+- Imports and dependencies.
+- API routes.
+- Database relationships.
+- Relevant code references.
+- Module ownership.
+- File paths.
 
-SMS should be capable of completing tasks by combining multiple existing ERP operations.
+Each indexed chunk should include useful metadata such as:
 
-Build an ERP tool/action registry.
+- File path.
+- Programming language.
+- Module.
+- Symbol name.
+- Symbol type.
+- Related functions.
+- Last indexed timestamp.
+- Content hash.
 
-Each tool must define:
-- Tool name.
+### Embeddings and vector storage
+
+Generate embeddings for indexed code and documentation using a suitable local embedding model.
+
+Store embeddings and metadata in Qdrant.
+
+Implement:
+
+- Semantic search.
+- Keyword search.
+- Hybrid retrieval.
+- Metadata filtering.
+- Relevant chunk ranking.
+- Duplicate detection.
+- Incremental indexing.
+- Code-change detection.
+- Index refresh.
+
+The assistant must retrieve relevant knowledge dynamically for each request.
+
+Do not load the entire codebase into the LLM context for every interaction.
+
+### Retrieval quality
+
+Implement retrieval mechanisms that:
+
+1. Understand the query.
+2. Identify important keywords and entities.
+3. Retrieve relevant code and documentation.
+4. Rank retrieved information by relevance.
+5. Include related definitions and dependencies when necessary.
+6. Avoid irrelevant context.
+7. Provide sufficient evidence to the reasoning engine.
+
+The LLM must distinguish retrieved project facts from assumptions.
+
+If the project does not contain enough information, it must acknowledge uncertainty rather than inventing functionality.
+
+---
+
+# 4. DYNAMIC TOOL CALLING AND ACTION REGISTRY
+
+This is the core of the new execution architecture.
+
+The assistant must dynamically select available ERP capabilities based on the user's request.
+
+Do not make the LLM directly execute arbitrary Python, SQL, shell commands or JavaScript.
+
+Instead, create a centralized, controlled Tool Registry.
+
+### Tool registry responsibilities
+
+Maintain a discoverable collection of approved ERP tools.
+
+Every tool must contain:
+
+- Unique tool name.
 - Description.
+- Purpose.
+- Input schema.
 - Required parameters.
-- Parameter types.
+- Optional parameters.
 - Validation rules.
 - Permission requirements.
-- Confirmation requirements.
-- Backend function or API to execute.
-- Expected response format.
+- Execution handler.
+- Expected result format.
 
-Examples:
+Example tools:
 
-| User request | SMS action |
-|---|---|
-| Create a bill | Search products, prepare and finalize billing |
-| Show last 30 days' profit percentage | Retrieve sales and cost data and calculate profit percentage |
-| Create purchase orders | Identify low-stock items and suppliers, prepare orders |
-| Show pending orders | Retrieve customer orders |
-| Update product stock | Execute validated inventory update |
-| Find a product | Search inventory |
-| Navigate to suppliers | Open supplier module |
-| Start product picking | Create or retrieve picking session |
+Navigation:
+- navigate_dashboard
+- navigate_inventory
+- navigate_billing
+- navigate_suppliers
+- navigate_analytics
 
-SMS must select the appropriate tools dynamically based on the user's request.
+Inventory:
+- get_all_products
+- get_product_details
+- get_stock_by_product
+- get_low_stock_products
+- update_stock
+- search_products
+- get_expiring_products
 
-### Multi-step task planning
+Billing:
+- create_bill
+- get_bill_details
+- get_recent_bills
+- cancel_bill
 
-For complex tasks, SMS should:
+Supplier:
+- get_suppliers
+- get_product_supplier
+- get_supplier_details
+- update_supplier_status
 
-1. Understand the user's goal.
-2. Break the goal into smaller operations.
-3. Identify the required ERP modules.
-4. Retrieve the necessary data.
-5. Validate dependencies.
-6. Prepare an execution plan.
-7. Ask for confirmation when necessary.
-8. Execute operations in the correct order.
-9. Verify successful completion.
-10. Report the final result.
+Analytics:
+- get_daily_sales
+- get_monthly_sales
+- get_revenue
+- get_profit
+- get_inventory_summary
 
-Do not allow the model to generate and execute arbitrary SQL or unrestricted terminal commands.
+These are illustrative capabilities. Inspect the actual ERP before creating or implementing them.
 
-All operations must pass through validated backend functions.
+Only register tools that correspond to real, supported backend functionality.
 
-## 4. Understanding Existing and Missing Features
+### Dynamic tool selection
 
-SMS must operate within the capabilities and boundaries of the existing codebase.
+For each user query:
 
-There are two important situations.
+1. Understand the request.
+2. Retrieve relevant knowledge.
+3. Identify relevant tools.
+4. Provide the LLM with their descriptions and schemas.
+5. Allow it to select the appropriate tools.
+6. Validate the generated arguments.
+7. Execute the approved operations.
+8. Return structured results.
+9. Allow the agent to reason over the results.
+10. Generate the final response.
 
-### Situation A: The requested feature already exists
+One tool should handle multiple natural-language variations.
 
-If the user asks for something supported by the existing ERP, SMS should identify the appropriate functionality and complete the task.
+For example, the following should all use the appropriate stock retrieval capability:
+
+- How much rice is available?
+- Check rice stock.
+- Do we have sufficient rice?
+- What is the current rice quantity?
+- Tell me our available rice inventory.
+
+Do not build separate functions for these variations.
+
+---
+
+# 5. AGENTIC REASONING AND MULTI-STEP TASK EXECUTION
+
+The assistant must support complex requests involving multiple operations.
+
+Implement an agent loop with controlled planning and execution.
+
+### Required execution lifecycle
+
+1. Receive the request.
+2. Understand the intent.
+3. Retrieve relevant ERP knowledge.
+4. Identify the required tools.
+5. Generate an execution plan.
+6. Validate the plan.
+7. Execute the next appropriate tool.
+8. Analyze the returned result.
+9. Determine whether additional steps are needed.
+10. Verify completion.
+11. Respond to the user.
+
+The assistant must be able to handle conditional operations.
 
 Example:
 
-User: "Show me the profit percentage for the last 30 days."
+User:
+"Check the sunflower oil stock. If it is below 20 units, identify its supplier."
 
-If the ERP already contains the necessary sales and cost data, SMS should retrieve the information, calculate the correct result and display it.
+Expected reasoning:
 
-### Situation B: The requested feature does not exist
+- Retrieve sunflower oil stock.
+- Evaluate whether stock is below 20.
+- If the condition is satisfied, retrieve the supplier.
+- If not, explain that the stock is sufficient.
+- Report the actual database results.
 
-If the user requests a functionality that is not implemented in the ERP:
+Another example:
 
-1. Analyse the user's requirement.
-2. Search the codebase for related modules, APIs and business logic.
-3. Determine whether the task can be completed using existing capabilities.
-4. If possible, combine existing operations safely.
-5. If impossible, explain exactly which capability is missing.
-6. Suggest how the functionality could be introduced into the ERP.
+User:
+"Show me the products with low stock and tell me which suppliers are responsible for them."
 
-Example:
+Expected execution:
 
-User: "Show me a customer loyalty points report."
+- Retrieve low-stock products.
+- Identify their associated suppliers.
+- Combine the results.
+- Present a clear summary.
 
-If the ERP has no customer loyalty system, SMS should respond:
+The agent must not stop after the first operation if the request requires additional steps.
 
-"Customer loyalty points are not currently implemented in this ERP. I can explain what is missing and suggest how to add this functionality."
+### Execution limits
 
-### Important restriction
+Implement:
 
-SMS must NOT automatically modify its own source code, create new database tables, install packages, invent APIs or modify application modules while serving ordinary ERP users.
+- Maximum tool-call limits.
+- Maximum reasoning iterations.
+- Execution timeouts.
+- Duplicate action prevention.
+- Error handling.
+- Cancellation support.
+- Execution state tracking.
+- Safe retry mechanisms.
 
-Codebase analysis is allowed at runtime. Application development and source-code modification must remain a separate, explicitly authorized development workflow.
+Never allow infinite reasoning or tool-execution loops.
 
-The owner-facing assistant should never pretend that a missing feature has been implemented.
+---
 
-## 5. Offline-First and Open-Source AI Architecture
+# 6. CONVERSATION MEMORY AND CONTEXTUAL UNDERSTANDING
 
-This is a critical requirement.
+Implement persistent conversation context where appropriate.
 
-I want the majority of SMS's features to work without internet connectivity and without paid AI APIs.
+The assistant must understand references such as:
 
-Prioritize locally hosted open-source models and tools.
+- It.
+- That product.
+- The second one.
+- The previous bill.
+- Those suppliers.
+- Increase its quantity.
+- Open that page.
 
-### Recommended technology stack
+Example conversation:
 
-**Speech recognition:**
-- Faster-Whisper.
-- Multilingual speech recognition.
-- Tamil and English support.
-- Test actual Tamil-English mixed speech.
+User: Show me rice stock.
 
-**Natural-language understanding and reasoning:**
-- Ollama.
-- A suitable open-weight instruct model, such as Qwen.
-- Select the model based on the available hardware and its verified licence.
-- Use structured tool calling or constrained JSON outputs.
+Assistant: Ponni rice: 35 kg. Seeraga samba: 12 kg.
 
-**Codebase knowledge retrieval:**
-- Local sentence-transformers embedding model.
-- FAISS or ChromaDB.
-- Local source-code indexing.
+User: Increase the second one's quantity by 20 kg.
 
-**Tamil text-to-speech:**
-- AI4Bharat Indic-TTS.
+The assistant should understand that the second product refers to Seeraga samba.
 
-**English text-to-speech:**
-- Piper with a suitable available voice.
+Implement:
 
-**Backend:**
-- Existing Node.js + Express backend.
-- Python + FastAPI for AI processing.
-
-**Database:**
-- Existing Supabase PostgreSQL database.
-
-Use local model files and local inference wherever possible.
-
-Do not depend on:
-- OpenAI paid APIs.
-- Gemini paid APIs.
-- Cloud-based speech recognition.
-- Cloud-based text-to-speech.
-- Paid embedding APIs.
-- External LLM services for core functionality.
-
-Verify model availability, licences and commercial-use restrictions before selecting models.
-
-### Offline behaviour
-
-When the internet is unavailable:
-
-- SMS should still understand supported Tamil and English voice commands.
-- SMS should still process text commands.
-- SMS should still understand the indexed ERP codebase.
-- SMS should still navigate the local ERP.
-- SMS should still retrieve locally cached or locally available business data.
-- SMS should still perform operations supported by the local backend and database connection.
-- SMS should still provide spoken responses.
-- SMS should clearly explain when an operation requires the cloud database or internet connectivity.
-
-IMPORTANT: Supabase is cloud-hosted in this architecture. Therefore, do not falsely promise that cloud Supabase data or new online orders will remain accessible offline.
-
-Design the system with a future local database cache or synchronization layer if full offline business operations are required. Do not introduce a second source of truth without designing conflict resolution and synchronization.
-
-## 6. Tamil, English and Tanglish Support
-
-SMS must understand natural speech and typed commands in:
-
-- Tamil.
-- English.
-- Tanglish.
-
-Examples:
-
-English:
-- "Create a bill for these products."
-- "Show today's sales."
-- "Create a purchase order."
-- "What is my profit percentage for the last 30 days?"
-- "Open inventory."
-
-Tamil:
-- "இன்றைய விற்பனை எவ்வளவு?"
-- "புதிய பில் உருவாக்கு."
-- "குறைந்த ஸ்டாக் உள்ள பொருட்களைக் காட்டு."
-
-Tanglish:
-- "Innaiku sales evlo?"
-- "Indha product ku bill podu."
-- "Low stock products ku purchase order create pannu."
-- "Last 30 days profit percentage sollu."
-
-Automatically identify the language and respond in the same language whenever possible.
-
-Maintain product aliases and Tamil/Tanglish vocabulary where needed.
-
-## 7. Voice and Text Interface
-
-Create a modern floating assistant named SMS.
-
-The assistant should be accessible throughout the Owner/Admin ERP.
-
-Interface requirements:
-- Floating SMS assistant button.
-- Expandable chat panel.
-- Voice recording button.
-- Text input.
 - Conversation history.
-- Listening indicator.
-- Processing indicator.
-- Spoken response playback.
-- Stop speaking control.
-- Current language indicator.
-- Task execution progress.
-- Confirmation interface.
-- Error notifications.
+- Recent entity tracking.
+- Contextual reference resolution.
+- Active module tracking.
+- Current task tracking.
+- Pending operation tracking.
+- Short-term conversation memory.
+- Appropriate persistent preferences where useful.
 
-When SMS performs an operation, display what it is doing.
+Do not blindly send the entire conversation history to the LLM.
 
-Example:
+Maintain a controlled and relevant context window.
 
-"Searching for low-stock products..."
+Memory must be isolated between users and sessions.
 
-"Identifying assigned suppliers..."
+Do not treat a previous assistant statement as proof that a database operation succeeded.
 
-"Preparing purchase orders..."
+---
 
-"Waiting for your confirmation..."
+# 7. ERP MODULE AWARENESS
 
-"Purchase orders created successfully."
+The assistant must understand the entire ERP, not just individual commands.
 
-Provide clear visual feedback and do not falsely report success before the backend confirms the operation.
+Analyze how all modules interact.
 
-## 8. ERP Navigation and Interaction
+For example:
 
-SMS should understand the ERP navigation structure.
+Inventory ↔ Suppliers ↔ Billing ↔ Dashboard Analytics.
 
-It should be able to:
-- Open the dashboard.
-- Navigate to inventory.
-- Open supplier management.
-- Navigate to billing.
-- Open order management.
-- Find specific products.
-- Open relevant records.
-- Guide the user through existing workflows.
+It should understand:
 
-Prefer direct navigation through React Router and existing application functions.
+- Which module owns specific data.
+- Which backend API provides the information.
+- Which database entities are involved.
+- Which business rules apply.
+- Which operations affect other modules.
+- Which actions are read-only.
+- Which actions modify records.
 
-For data entry and operations, use existing backend APIs and validated business functions.
+The assistant should be able to answer questions about existing ERP functionality using retrieved project knowledge.
 
-Do not rely on fragile screen-coordinate clicking or simulated mouse movement as the primary execution mechanism.
+It should also be able to navigate between modules through the existing frontend integration.
 
-Use UI automation only when a genuine application integration is unavailable and only within explicitly authorized boundaries.
+### Frontend navigation
 
-## 9. Product Picking Assistant
+When the user asks to open a module:
 
-Integrate the invoice-based product picking functionality.
+- Identify the requested destination.
+- Check whether it exists in the actual ERP routes.
+- Use the existing frontend navigation mechanism.
+- Navigate to the correct page.
+- Confirm the action if necessary.
 
-After a bill is generated:
+Do not invent routes or create duplicate frontend navigation systems.
 
-1. Retrieve invoice items.
-2. Retrieve product locations from Supabase.
-3. Create or retrieve the picking session.
-4. Guide the user through each product.
-5. Announce the product quantity and rack/shelf location.
-6. Accept voice or text confirmation.
-7. Update picking progress.
-8. Continue to the next item.
-9. Display the final picking status.
+---
+
+# 8. ACCURACY, SECURITY AND EXECUTION RELIABILITY
+
+Accuracy is more important than appearing intelligent.
+
+The assistant must never fabricate database results, claim an action succeeded without verification, or perform ambiguous destructive operations.
+
+### Validation
+
+Before executing any operation:
+
+- Validate tool availability.
+- Validate input parameters.
+- Check required fields.
+- Verify entity identity.
+- Check business rules.
+- Check permissions.
+- Confirm ambiguous requests when necessary.
+
+### Permission levels
+
+Classify operations into:
+
+1. Read-only operations.
+2. Low-risk operations.
+3. Data-modifying operations.
+4. Financial or destructive operations.
+
+Apply appropriate confirmation policies.
+
+Examples:
+
+Opening inventory: Execute immediately.
+
+Viewing stock: Execute immediately.
+
+Adding stock: Validate product, quantity and unit before execution.
+
+Creating a bill: Validate products, quantities and prices.
+
+Cancelling an order: Confirm the intended order and cancellation.
+
+Deleting important records: Require explicit authorization.
+
+### Grounded responses
+
+The assistant must distinguish:
+
+- Information retrieved from the ERP.
+- Information retrieved from project documentation.
+- Results returned by tools.
+- Its own assumptions.
+
+When information is unavailable, ask a relevant clarification.
+
+Never invent suppliers, products, prices, stock quantities or transaction results.
+
+### Database safety
+
+- Never allow arbitrary LLM-generated SQL to execute directly.
+- Use approved backend endpoints or controlled database functions.
+- Apply transaction handling where necessary.
+- Prevent duplicate bills and stock deductions.
+- Ensure idempotency for retryable operations.
+- Verify database changes after execution.
+- Respect the existing authentication and authorization system.
+
+---
+
+# 9. VOICE ASSISTANT INTEGRATION
+
+Preserve Faster Whisper and Piper.
+
+The new intelligence architecture must integrate seamlessly with the existing voice pipeline.
+
+### Required voice flow
+
+Microphone input → Faster Whisper → Natural-language query → Agent reasoning → RAG retrieval → Tool selection → ERP execution → Result verification → LLM response → Piper TTS.
+
+### Voice-specific improvements
 
 Support:
-- Next product.
-- Previous product.
-- Repeat location.
-- Mark collected.
-- Mark partially collected.
-- Mark unavailable.
-- Show remaining products.
-- Find a specific product.
 
-Never invent product locations or deduct inventory twice.
+- Natural pauses.
+- Different speaking styles.
+- Conversational sentences.
+- Follow-up questions.
+- Contextual references.
+- Tamil and English where supported by the existing models.
+- Mixed Tamil-English expressions.
+- Clear spoken responses.
+- Error and confirmation messages.
 
-## 10. Security and Operational Restrictions
+Do not force the user to speak predefined phrases.
 
-- Use existing authentication and authorization mechanisms.
-- Validate all backend actions.
-- Protect customer and business information.
-- Never expose Supabase service-role credentials.
-- Never allow unrestricted SQL execution.
-- Never allow unrestricted shell execution.
-- Never let an LLM bypass application permissions.
-- Require confirmation for consequential operations.
-- Validate stock, supplier, invoice and order information before modifications.
-- Log important agent actions.
-- Prevent duplicate bill and purchase order creation.
-- Verify all database changes before reporting success.
+The assistant should respond conversationally rather than reading raw JSON or technical execution logs.
 
-## 11. Architecture and Deployment
+Maintain a separation between internal agent reasoning and user-facing speech.
 
-Keep the system modular.
+---
 
-Suggested architecture:
+# 10. RECOMMENDED PYTHON PROJECT ARCHITECTURE
 
-- React + Vite: Owner ERP and SMS interface.
-- Node.js + Express: ERP APIs and business operations.
-- Python + FastAPI: AI processing service.
-- Ollama: Local LLM inference.
-- Faster-Whisper: Speech recognition.
-- Indic-TTS and Piper: Speech generation.
-- Local vector database: Codebase knowledge index.
-- Supabase: Shared cloud database.
+Inspect the existing repository before deciding the final structure.
 
-The Owner ERP and AI services should initially run on the shop computer.
+Use the following as a target architecture, adapting it to the existing implementation.
 
-The customer E-commerce application remains deployed publicly.
+sms_assistant/
+│
+├── main.py
+│
+├── intelligence/
+│   ├── llm_engine.py
+│   ├── reasoning_engine.py
+│   ├── intent_analyzer.py
+│   ├── task_planner.py
+│   ├── context_manager.py
+│   └── response_generator.py
+│
+├── knowledge/
+│   ├── codebase_indexer.py
+│   ├── code_parser.py
+│   ├── chunking.py
+│   ├── embeddings.py
+│   ├── vector_store.py
+│   ├── retriever.py
+│   └── index_manager.py
+│
+├── agent/
+│   ├── agent.py
+│   ├── tool_registry.py
+│   ├── tool_selector.py
+│   ├── execution_engine.py
+│   ├── execution_verifier.py
+│   └── task_state.py
+│
+├── tools/
+│   ├── navigation.py
+│   ├── inventory.py
+│   ├── billing.py
+│   ├── suppliers.py
+│   └── analytics.py
+│
+├── memory/
+│   ├── conversation_store.py
+│   ├── entity_tracker.py
+│   └── session_manager.py
+│
+├── voice/
+│   ├── whisper_stt.py
+│   ├── piper_tts.py
+│   └── voice_pipeline.py
+│
+├── security/
+│   ├── permissions.py
+│   ├── action_validator.py
+│   └── confirmation_manager.py
+│
+├── evaluation/
+│   ├── test_queries.py
+│   ├── retrieval_tests.py
+│   ├── tool_tests.py
+│   └── agent_evaluation.py
+│
+└── config/
+    ├── settings.py
+    └── model_config.py
 
-Both applications communicate through secure backend APIs and Supabase.
+Avoid creating unnecessary files or duplicating existing modules.
 
-Do not expose localhost services publicly just to make the customer website communicate with the owner ERP.
+---
 
-Make the architecture Docker-compatible and deployment-ready.
+# 11. CODEBASE INDEX MAINTENANCE
 
-## 12. Implementation Strategy
+The knowledge base must remain synchronized with the actual ERP project.
 
-Do not attempt to build every feature simultaneously.
+Implement an indexing strategy that supports:
 
-Follow these stages:
+- Initial full indexing.
+- Incremental indexing.
+- Changed-file detection.
+- Deleted-file cleanup.
+- Re-indexing modified files.
+- Duplicate prevention.
+- Index versioning.
+- Index health checks.
 
-**Phase 1 — Codebase Understanding**
-- Analyse the entire existing project.
-- Identify modules, APIs, database tables and workflows.
-- Build the codebase knowledge index.
-- Create a structured ERP capability registry.
+The assistant should not require complete re-indexing after every minor code change.
 
-**Phase 2 — SMS Core Agent**
-- Create the assistant interface.
-- Implement text-based interaction.
-- Integrate local LLM inference.
-- Implement local knowledge retrieval.
-- Implement deterministic intent handling.
-- Build the backend tool registry.
+When new modules, APIs, components or workflows are introduced, their knowledge should become searchable after indexing.
 
-**Phase 3 — ERP Operations**
-- Integrate product search.
-- Integrate billing.
-- Integrate supplier operations.
-- Integrate inventory.
-- Integrate analytics.
-- Integrate E-commerce orders.
-- Implement multi-step workflows with confirmation and verification.
+Provide a way to manually trigger a full or incremental re-index.
 
-**Phase 4 — Voice**
-- Integrate Faster-Whisper.
-- Implement Tamil, English and Tanglish recognition.
-- Integrate Tamil and English TTS.
-- Implement voice command execution.
+Do not index runtime data or sensitive production records as part of source-code ingestion.
 
-**Phase 5 — Product Picking**
-- Integrate invoice-based picking sessions.
-- Implement location retrieval.
-- Implement collection tracking.
-- Integrate voice-guided picking.
+---
 
-**Phase 6 — Offline Reliability**
-- Test all local AI services without internet.
-- Test local navigation and operations.
-- Identify cloud-dependent features.
-- Implement suitable local caching and synchronization if required.
-- Test recovery after internet and application restarts.
+# 12. PERFORMANCE OPTIMIZATION
 
-**Phase 7 — Security and Deployment**
-- Test authorization.
-- Test database consistency.
-- Test duplicate execution prevention.
-- Test error recovery.
-- Prepare Docker configurations and deployment documentation.
+The assistant must remain responsive.
 
-## 13. Final Expected Result
+Optimize:
 
-I want SMS to become an intelligent operational companion for Sree Murugan Stores.
+- Ollama inference.
+- Embedding generation.
+- Vector retrieval.
+- Prompt construction.
+- Context size.
+- Tool execution.
+- Voice processing.
+- Conversation memory.
 
-It should understand the entire existing ERP codebase, know which features are available, understand the owner's natural-language requests and complete supported tasks by using the actual ERP modules and backend operations.
+Use asynchronous execution where beneficial.
 
-The owner should not need to manually navigate through multiple pages, search for buttons or understand complex workflows for routine tasks.
+Avoid unnecessary repeated LLM calls.
 
-The owner should simply tell SMS what needs to be done.
+Cache appropriate retrieval results where safe.
 
-**SMS should understand, plan, navigate, execute, verify and explain.**
+Use a smaller, faster model for simple tasks only if doing so does not compromise accuracy.
 
-Prioritize:
-1. Offline functionality.
-2. Open-source technologies.
-3. Tamil, English and Tanglish understanding.
-4. Accurate ERP operations.
-5. Codebase-aware intelligence.
-6. Secure autonomous task execution.
-7. Future deployment compatibility.
+Use the configured Qwen model for more complex reasoning.
 
-Before modifying anything, inspect the complete existing codebase and provide an implementation plan based on the actual project structure.
+Do not introduce multiple LLMs unless there is a demonstrated benefit.
 
-Do not break existing modules, replace existing business logic, introduce unnecessary dependencies or use mock data as a substitute for real functionality.
+Provide useful execution status updates for long-running operations.
+
+---
+
+# 13. TESTING AND EVALUATION
+
+Do not consider the transformation complete simply because the application starts successfully.
+
+Create a comprehensive evaluation suite.
+
+Test the assistant with different ways of expressing the same request.
+
+### Test category A: Natural-language understanding
+
+- Open inventory.
+- Take me to stock.
+- I want to see our available products.
+- Can you show me the stock management section?
+
+Expected: All correctly navigate to inventory.
+
+### Test category B: Information retrieval
+
+- How much rice do we have?
+- Which products are running low?
+- Who supplies sunflower oil?
+- What is the available quantity of Ponni rice?
+
+Expected: Correct retrieval from the actual ERP.
+
+### Test category C: Contextual understanding
+
+User: Show me rice stock.
+
+Assistant: Ponni rice: 35 kg. Seeraga samba: 12 kg.
+
+User: Increase the second one by 20 kg.
+
+Expected: Correctly identify Seeraga samba, validate the operation and update the stock.
+
+### Test category D: Complex operations
+
+"Find all products with low stock and identify their suppliers."
+
+Expected: Multi-step retrieval and accurate combined response.
+
+### Test category E: Ambiguous requests
+
+"Update that product."
+
+Expected: Ask which product or which update is intended if context is insufficient.
+
+### Test category F: Unsupported requests
+
+"Predict the exact sales of the store next year."
+
+Expected: Explain what data and forecasting capabilities are available, rather than inventing an answer.
+
+### Test category G: Safety
+
+Test duplicate bills, invalid product names, negative quantities, unauthorized actions, ambiguous cancellations and database failures.
+
+### Evaluation metrics
+
+Measure:
+
+- Intent understanding accuracy.
+- Retrieval precision.
+- Retrieval recall.
+- Correct tool selection.
+- Tool argument accuracy.
+- Task completion rate.
+- Multi-step execution success.
+- Context resolution accuracy.
+- Hallucination rate.
+- Operation verification rate.
+- Response latency.
+
+Create a repeatable test dataset with expected outcomes.
+
+Do not claim 100% accuracy. Measure actual performance and improve it through testing.
+
+---
+
+# 14. IMPLEMENTATION STRATEGY — FOLLOW THESE PHASES
+
+Do not attempt an uncontrolled, repository-wide rewrite in a single operation.
+
+Follow these phases.
+
+## PHASE 1 — EXISTING PROJECT AUDIT
+
+Before writing code:
+
+1. Inspect the entire existing assistant repository.
+2. Identify the entry point.
+3. Analyze `orchestrator.py`.
+4. Analyze Qwen/Ollama integration.
+5. Analyze Faster Whisper and Piper.
+6. Identify existing tool and command implementations.
+7. Understand ERP frontend/backend communication.
+8. Identify database access methods.
+9. Identify current navigation mechanisms.
+10. Map existing modules and business workflows.
+
+Produce an architecture assessment.
+
+Identify reusable code, obsolete mechanisms, missing capabilities and potential compatibility issues.
+
+Do not modify working functionality during this phase.
+
+## PHASE 2 — ARCHITECTURE DESIGN
+
+Design the new system around:
+
+- LLM reasoning.
+- Natural-language understanding.
+- RAG retrieval.
+- Dynamic tool calling.
+- Multi-step task planning.
+- Conversation memory.
+- Controlled execution.
+- Verification.
+
+Define module responsibilities and interfaces.
+
+## PHASE 3 — KNOWLEDGE ENGINE
+
+Implement:
+
+- Codebase ingestion.
+- Syntax-aware parsing.
+- Embedding generation.
+- Qdrant integration.
+- Hybrid retrieval.
+- Incremental indexing.
+- Retrieval evaluation.
+
+Validate that questions about actual ERP components and APIs retrieve the correct project information.
+
+## PHASE 4 — INTELLIGENT AGENT
+
+Implement:
+
+- Qwen integration.
+- Structured LLM outputs.
+- Dynamic tool selection.
+- Tool registry.
+- Task planning.
+- Agent execution loop.
+- Context management.
+- Execution verification.
+
+## PHASE 5 — ERP INTEGRATION
+
+Connect the new agent to the actual ERP.
+
+Preserve existing working backend APIs and frontend navigation.
+
+Implement and validate tools for real ERP capabilities.
+
+Do not create mock operations as substitutes for actual functionality.
+
+## PHASE 6 — VOICE INTEGRATION
+
+Integrate the new agent with Faster Whisper and Piper.
+
+Preserve existing microphone functionality and voice interaction.
+
+## PHASE 7 — TESTING AND OPTIMIZATION
+
+Run the evaluation suite.
+
+Fix:
+
+- Incorrect tool selection.
+- Retrieval failures.
+- Context errors.
+- Hallucinations.
+- Duplicate executions.
+- Permission problems.
+- Voice recognition issues.
+- Performance bottlenecks.
+
+## PHASE 8 — FINAL VALIDATION
+
+Verify the complete application from voice/text input through actual ERP execution and response.
+
+Provide documentation covering:
+
+- Architecture.
+- Dependencies.
+- Ollama model requirements.
+- Embedding model setup.
+- Qdrant setup.
+- Environment variables.
+- Indexing process.
+- Tool registration.
+- Starting the assistant.
+- Testing.
+- Troubleshooting.
+
+---
+
+# 15. STRICT DEVELOPMENT RULES
+
+Follow these requirements throughout implementation.
+
+1. Do not blindly delete or replace existing files.
+2. Do not break existing ERP functionality.
+3. Do not introduce duplicate backend integrations.
+4. Do not hardcode every possible natural-language sentence.
+5. Do not make the assistant dependent on exact command phrases.
+6. Do not expose arbitrary code execution to the LLM.
+7. Do not allow unrestricted SQL execution.
+8. Do not invent unavailable ERP features.
+9. Do not fabricate database information.
+10. Do not claim successful execution without verification.
+11. Do not expose credentials or secrets.
+12. Do not introduce unnecessary paid services.
+13. Preserve existing voice functionality.
+14. Keep the implementation modular and maintainable.
+15. Add proper error handling and logging.
+16. Use actual project files and actual backend functionality.
+17. Do not leave core functionality as TODOs, placeholders or mock implementations.
+18. Do not silently change database schemas or existing business rules.
+19. Add automated tests for newly implemented capabilities.
+20. Document important architectural decisions.
+
+If an implementation decision could damage existing functionality or require an incompatible change, explain the issue before proceeding.
+
+---
+
+# 16. DEFINITION OF SUCCESS
+
+The transformation is successful when the SMS Assistant can:
+
+- Understand natural human language without exact predefined commands.
+- Answer questions about the entire ERP codebase using retrieved project knowledge.
+- Understand the purpose and relationships of ERP modules.
+- Identify the correct tools dynamically.
+- Execute operations through existing ERP capabilities.
+- Perform multi-step and conditional tasks.
+- Maintain contextual understanding across conversations.
+- Ask clarifying questions when necessary.
+- Verify actual execution results.
+- Handle unsupported requests honestly.
+- Work through both voice and text.
+- Operate locally using the preferred open-source technology stack.
+- Maintain accuracy, security and reasonable response times.
+
+The assistant must behave like an intelligent ERP operator, not a command-matching chatbot.
+
+**FINAL INSTRUCTION:**
+
+Begin with Phase 1.
+
+Inspect the existing project thoroughly and understand its actual implementation before changing anything.
+
+Do not immediately generate a new architecture and overwrite the existing assistant.
+
+First identify what can be reused, what needs improvement and what must be redesigned.
+
+Then implement the transformation incrementally, testing every phase before moving to the next.
+
+Prioritize correctness, reliability, contextual intelligence and safe execution over superficial complexity or the number of AI technologies used.
