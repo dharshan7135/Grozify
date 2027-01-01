@@ -28,6 +28,8 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { formatINR } from '../../utils/formatters';
 import { downloadSaleInvoicePdf } from '../../utils/exportUtils';
 import { PickingModal } from './PickingModal';
+import { SmsRichText, stripMarkdownForTts } from './SmsRichText';
+import { generateSmsReportPdf } from './SmsReportPdfTemplate';
 
 const LANG_LABELS = {
   en: 'EN',
@@ -507,11 +509,12 @@ export function SmsAssistant() {
   };
 
   const playReplyAudio = async (text, lang) => {
-    if (!text) return;
+    const cleanText = stripMarkdownForTts(text);
+    if (!cleanText) return;
     stopSpeaking();
     setIsSpeaking(true);
     try {
-      const resp = await smsApi.synthesize(text, lang === 'ta' ? 'ta' : 'en');
+      const resp = await smsApi.synthesize(cleanText, lang === 'ta' ? 'ta' : 'en');
       const blob = resp.data;
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
@@ -851,6 +854,7 @@ export function SmsAssistant() {
                 })),
                 toolResults: data.toolResults || [],
                 pendingConfirmation: data.pendingConfirmation || null,
+                pdfReport: data.pdfReport || null,
                 codeReferences: data.codeReferences || [],
               }
             : m
@@ -984,7 +988,7 @@ export function SmsAssistant() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-20 lg:bottom-6 right-5 z-40 flex items-center gap-2 rounded-full px-4 py-3 shadow-lg font-semibold text-sm transition-transform hover:scale-105 cursor-pointer"
+        className="fixed bottom-20 lg:bottom-6 right-4 sm:right-5 z-40 flex items-center gap-2 rounded-full px-4 py-3 shadow-lg font-semibold text-sm transition-transform hover:scale-105 cursor-pointer"
         style={{ backgroundColor: 'var(--color-active-bg)', color: 'var(--color-active-fg)' }}
         aria-label="Toggle SMS AI Assistant"
       >
@@ -995,10 +999,10 @@ export function SmsAssistant() {
       {/* Expandable Assistant Panel */}
       {open && (
         <div
-          className={`fixed z-40 rounded-2xl border shadow-2xl flex flex-col overflow-hidden transition-all duration-200 ${
+          className={`fixed z-50 rounded-2xl border shadow-2xl flex flex-col overflow-hidden transition-all duration-200 ${
             expanded
-              ? 'bottom-4 right-4 left-4 sm:left-auto sm:w-[680px] h-[84vh] max-h-[84vh]'
-              : 'bottom-36 lg:bottom-20 right-4 left-4 sm:left-auto sm:w-[420px] h-[560px] max-h-[78vh]'
+              ? 'inset-2 sm:inset-auto sm:bottom-4 sm:right-4 sm:w-[680px] sm:h-[85dvh] sm:max-h-[85dvh]'
+              : 'inset-x-2 bottom-2 top-16 sm:inset-x-auto sm:top-auto sm:bottom-20 sm:right-4 sm:w-[420px] sm:h-[560px] sm:max-h-[80dvh]'
           }`}
           style={{
             backgroundColor: 'var(--color-surface)',
@@ -1140,7 +1144,7 @@ export function SmsAssistant() {
             {messages.map((m) => (
               <div key={m.id} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
                 <div
-                  className="max-w-[88%] rounded-xl px-3 py-2 text-xs leading-relaxed border"
+                  className="max-w-[92%] sm:max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed border"
                   style={
                     m.role === 'user'
                       ? {
@@ -1188,7 +1192,7 @@ export function SmsAssistant() {
                     </div>
                   )}
 
-                  <div className="whitespace-pre-wrap">{m.text}</div>
+                  <SmsRichText text={m.text} isUser={m.role === 'user'} />
 
                   {m.id === 'welcome' && messages.length === 1 && (
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -1243,8 +1247,24 @@ export function SmsAssistant() {
                       </div>
                     ))}
 
-                  {(m.createdSale || m.pickingInvoiceNumber) && (
+                  {(m.createdSale || m.pickingInvoiceNumber || m.pdfReport) && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
+                      {m.pdfReport && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            try {
+                              generateSmsReportPdf(m.pdfReport);
+                            } catch (err) {
+                              toast.error(err?.message || 'Failed to generate PDF report');
+                            }
+                          }}
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer border"
+                          style={{ backgroundColor: 'var(--color-surface-subtle)', borderColor: 'var(--color-accent)', color: 'var(--color-ink)' }}
+                        >
+                          📄 Download Full Report PDF{m.pdfReport.itemCount ? ` (${m.pdfReport.itemCount})` : ''}
+                        </button>
+                      )}
                       {m.createdSale?.saleId && (
                         <button
                           type="button"

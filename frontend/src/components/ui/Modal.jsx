@@ -28,7 +28,7 @@ export function Modal({ open, onClose, title, subtitle, children, size = 'md' })
       aria-modal="true"
     >
       <div
-        className={`w-full ${widths[size]} rounded-xl border max-h-[90vh] flex flex-col`}
+        className={`w-full ${widths[size]} rounded-xl border max-h-[92dvh] flex flex-col`}
         style={{
           backgroundColor: 'var(--color-surface)',
           borderColor: 'var(--color-border)',
@@ -59,7 +59,7 @@ export function Modal({ open, onClose, title, subtitle, children, size = 'md' })
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="overflow-y-auto p-5">{children}</div>
+        <div className="overflow-y-auto p-3.5 sm:p-5">{children}</div>
       </div>
     </div>
   );

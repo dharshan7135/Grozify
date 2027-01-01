@@ -1,6 +1,10 @@
 const env = require('./config/env');
 
 function attachGracefulShutdown(server, cleanup) {
+  // Prevent 502 Bad Gateway race behind reverse proxies (Render / Nginx / Cloudflare)
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
+
   const shutdown = async (signal) => {
     console.log(`Received ${signal}, shutting down gracefully...`);
     server.close(async () => {
@@ -19,6 +23,10 @@ function attachGracefulShutdown(server, cleanup) {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled Promise Rejection:', reason);
+});
 
 async function start() {
   try {

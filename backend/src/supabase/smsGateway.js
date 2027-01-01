@@ -876,6 +876,7 @@ function getExpiryAlerts(db, args = {}) {
     expiringSoonProductCount: expiringProductIds.size,
     totalAlertCount: expiredCount + expiringSoonCount,
     items: items.slice(0, 30),
+    allItems: items,
   };
 }
 
@@ -1510,6 +1511,254 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
     }
   }
 
+function buildPdfReportFromTools(executedTools = []) {
+  const okTools = executedTools.filter((t) => t.ok && t.data);
+  const lowTool = okTools.find((t) => t.tool === 'get_low_stock_products');
+  if (lowTool && Array.isArray(lowTool.data.items) && lowTool.data.items.length > 0) {
+    const items = lowTool.data.items;
+    return {
+      title: 'Low-Stock Products Report',
+      category: 'Inventory',
+      filename: 'SMS-Low-Stock-Report.pdf',
+      itemCount: items.length,
+      summaryCards: [
+        { label: 'Low-Stock Products', value: items.length, tone: 'warning' },
+        { label: 'Out of Stock', value: items.filter((i) => Number(i.availableStock || 0) <= 0).length, tone: 'danger' },
+        { label: 'Total Reorder Qty', value: items.reduce((s, i) => s + Number(i.suggestedReorderQty || 0), 0), tone: 'default' },
+      ],
+      columns: [
+        { key: 'sku', label: 'SKU' },
+        { key: 'name', label: 'Product' },
+        { key: 'availableStock', label: 'Stock', align: 'right' },
+        { key: 'minStockLevel', label: 'Min Level', align: 'right' },
+        { key: 'suggestedReorderQty', label: 'Reorder Qty', align: 'right' },
+        { key: 'preferredSupplier', label: 'Supplier' },
+      ],
+      rows: items.map((i) => ({
+        sku: i.sku || '—',
+        name: i.name,
+        availableStock: i.availableStock ?? 0,
+        minStockLevel: i.minStockLevel ?? 0,
+        suggestedReorderQty: i.suggestedReorderQty ?? 0,
+        preferredSupplier: i.suppliers?.[0]?.businessName || 'Unassigned',
+      })),
+    };
+  }
+
+  const expiryTool = okTools.find((t) => t.tool === 'get_expiry_alerts');
+  if (expiryTool) {
+    const ed = expiryTool.data;
+    const all = Array.isArray(ed.allItems) ? ed.allItems : ed.items || [];
+    if (all.length > 0) {
+      return {
+        title: `Expiry & FEFO Alerts (${ed.days} Days)`,
+        category: 'Expiry & FEFO',
+        filename: 'SMS-Expiry-Alerts-Report.pdf',
+        itemCount: all.length,
+        summaryCards: [
+          { label: 'Expired Batches', value: ed.expiredCount ?? 0, tone: 'danger' },
+          { label: 'Expiring Soon', value: ed.expiringSoonCount ?? 0, tone: 'warning' },
+          { label: 'Total Alert Batches', value: all.length, tone: 'default' },
+        ],
+        columns: [
+          { key: 'batchNumber', label: 'Batch #' },
+          { key: 'name', label: 'Product' },
+          { key: 'expiryDate', label: 'Expiry Date' },
+          { key: 'daysLeft', label: 'Days Left', align: 'right' },
+          { key: 'availableQty', label: 'Qty', align: 'right' },
+          { key: 'status', label: 'Status' },
+        ],
+        rows: all.map((b) => ({
+          batchNumber: b.batchNumber || `B-${b.id}`,
+          name: b.name,
+          expiryDate: String(b.expiryDate || '').slice(0, 10),
+          daysLeft: b.daysLeft ?? '—',
+          availableQty: b.availableQty ?? b.availableStock ?? 0,
+          status: b.status || 'EXPIRING_SOON',
+        })),
+      };
+    }
+  }
+
+  const prodTool = okTools.find((t) => t.tool === 'search_products');
+  if (prodTool && Array.isArray(prodTool.data.items) && prodTool.data.items.length > 3) {
+    const items = prodTool.data.items;
+    return {
+      title: 'Product Inventory Search Report',
+      category: 'Catalog & Stock',
+      filename: 'SMS-Product-List-Report.pdf',
+      itemCount: items.length,
+      summaryCards: [
+        { label: 'Matching Products', value: items.length, tone: 'default' },
+        { label: 'In Stock', value: items.filter((i) => Number(i.availableStock || 0) > 0).length, tone: 'success' },
+      ],
+      columns: [
+        { key: 'sku', label: 'SKU' },
+        { key: 'name', label: 'Product' },
+        { key: 'sellingPrice', label: 'Price (INR)', align: 'right' },
+        { key: 'availableStock', label: 'Stock', align: 'right' },
+        { key: 'rack', label: 'Rack' },
+      ],
+      rows: items.map((p) => ({
+        sku: p.sku || '—',
+        name: p.name,
+        sellingPrice: p.sellingPrice ?? 0,
+        availableStock: p.availableStock ?? 0,
+        rack: p.rack ? `${p.rack}${p.rackNo ? `-${p.rackNo}` : ''}` : '—',
+      })),
+    };
+  }
+
+  const supTool = okTools.find((t) => t.tool === 'get_supplier_pipeline_summary');
+  if (supTool && Array.isArray(supTool.data.orders) && supTool.data.orders.length > 3) {
+    const d = supTool.data;
+    return {
+      title: 'Supplier & Purchase Order Pipeline Report',
+      category: 'Suppliers & POs',
+      filename: 'SMS-Supplier-PO-Report.pdf',
+      itemCount: d.orders.length,
+      summaryCards: [
+        { label: 'Active Suppliers', value: d.supplierCount ?? 0, tone: 'default' },
+        { label: 'To Order', value: d.counts?.TO_ORDER ?? 0, tone: 'warning' },
+        { label: 'In Progress', value: d.counts?.DELIVERY_IN_PROGRESS ?? 0, tone: 'default' },
+        { label: 'Verified', value: d.counts?.VERIFIED ?? 0, tone: 'success' },
+      ],
+      columns: [
+        { key: 'poNumber', label: 'PO Number' },
+        { key: 'supplierName', label: 'Supplier' },
+        { key: 'itemCount', label: 'Items', align: 'right' },
+        { key: 'totalAmount', label: 'Amount (INR)', align: 'right' },
+        { key: 'trackingStatus', label: 'Stage' },
+      ],
+      rows: d.orders,
+    };
+  }
+
+  const invTool = okTools.find((t) => t.tool === 'get_sales_invoices');
+  if (invTool && Array.isArray(invTool.data.items) && invTool.data.items.length > 3) {
+    const items = invTool.data.items;
+    return {
+      title: 'Sales & Invoices Report',
+      category: 'Billing & Sales',
+      filename: 'SMS-Sales-Invoices-Report.pdf',
+      itemCount: items.length,
+      summaryCards: [
+        { label: 'Invoices', value: items.length, tone: 'default' },
+        { label: 'Total Amount', value: `Rs. ${invTool.data.totalAmount ?? 0}`, tone: 'success' },
+      ],
+      columns: [
+        { key: 'invoiceNumber', label: 'Invoice #' },
+        { key: 'customerName', label: 'Customer' },
+        { key: 'paymentMethod', label: 'Payment' },
+        { key: 'totalAmount', label: 'Total (INR)', align: 'right' },
+        { key: 'status', label: 'Status' },
+      ],
+      rows: items.map((s) => ({
+        invoiceNumber: s.invoiceNumber || `#${s.id}`,
+        customerName: s.customerName || 'Walk-in Customer',
+        paymentMethod: s.paymentMethod || 'CASH',
+        totalAmount: s.grandTotal ?? s.totalAmount ?? 0,
+        status: s.status || 'COMPLETED',
+      })),
+    };
+  }
+
+  const expTool = okTools.find((t) => t.tool === 'get_expenses_summary');
+  if (expTool && Array.isArray(expTool.data.items) && expTool.data.items.length > 3) {
+    const items = expTool.data.items;
+    return {
+      title: 'Store Expenses Report',
+      category: 'Expenses',
+      filename: 'SMS-Expenses-Report.pdf',
+      itemCount: items.length,
+      summaryCards: [
+        { label: 'Expense Entries', value: items.length, tone: 'default' },
+        { label: 'Total Spent', value: `Rs. ${expTool.data.totalAmount ?? 0}`, tone: 'warning' },
+      ],
+      columns: [
+        { key: 'title', label: 'Title' },
+        { key: 'category', label: 'Category' },
+        { key: 'expenseDate', label: 'Date' },
+        { key: 'amount', label: 'Amount (INR)', align: 'right' },
+      ],
+      rows: items.map((e) => ({
+        title: e.title || 'Expense',
+        category: e.category || 'OTHER',
+        expenseDate: String(e.expenseDate || e.createdAt || '').slice(0, 10),
+        amount: e.amount ?? 0,
+      })),
+    };
+  }
+
+  const ordTool = okTools.find((t) => t.tool === 'get_pending_online_orders');
+  if (ordTool && Array.isArray(ordTool.data.items) && ordTool.data.items.length > 3) {
+    const items = ordTool.data.items;
+    return {
+      title: 'Online Orders Report',
+      category: 'Online Orders',
+      filename: 'SMS-Online-Orders-Report.pdf',
+      itemCount: items.length,
+      summaryCards: [{ label: 'Pending Orders', value: items.length, tone: 'warning' }],
+      columns: [
+        { key: 'orderNumber', label: 'Order #' },
+        { key: 'customerName', label: 'Customer' },
+        { key: 'totalAmount', label: 'Total (INR)', align: 'right' },
+        { key: 'status', label: 'Status' },
+      ],
+      rows: items.map((o) => ({
+        orderNumber: o.orderNumber || `#${o.id}`,
+        customerName: o.customerName || 'Customer',
+        totalAmount: o.totalAmount ?? 0,
+        status: o.status || 'PENDING',
+      })),
+    };
+  }
+
+  const credTool = okTools.find((t) => t.tool === 'get_customer_credit');
+  if (credTool && Array.isArray(credTool.data.items) && credTool.data.items.length > 3) {
+    const items = credTool.data.items;
+    return {
+      title: 'Customer Credit & Receivables Report',
+      category: 'Credit Ledger',
+      filename: 'SMS-Customer-Credit-Report.pdf',
+      itemCount: items.length,
+      summaryCards: [{ label: 'Customers', value: items.length, tone: 'default' }],
+      columns: [
+        { key: 'customerCode', label: 'Code' },
+        { key: 'fullName', label: 'Customer' },
+        { key: 'phone', label: 'Phone' },
+        { key: 'creditBalance', label: 'Credit Due (INR)', align: 'right' },
+        { key: 'creditLimit', label: 'Limit (INR)', align: 'right' },
+      ],
+      rows: items,
+    };
+  }
+
+  const profitTool = okTools.find((t) => t.tool === 'get_profit_improvement_insights');
+  if (profitTool) {
+    const d = profitTool.data;
+    return {
+      title: `Profit Growth Plan (${d.days} Days)`,
+      category: 'Analytics',
+      filename: 'SMS-Profit-Growth-Plan.pdf',
+      itemCount: (d.recommendations || []).length,
+      summaryCards: [
+        { label: 'Gross Sales', value: `Rs. ${d.totalGrossSales}`, tone: 'default' },
+        { label: 'Margin %', value: `${d.marginPct}%`, tone: 'success' },
+        { label: 'Net Profit', value: `Rs. ${d.netProfit}`, tone: Number(d.netProfit) >= 0 ? 'success' : 'danger' },
+      ],
+      sections: [
+        {
+          heading: 'Actionable Recommendations',
+          bullets: d.recommendations || [],
+        },
+      ],
+    };
+  }
+
+  return null;
+}
+
   // Ground the final reply in verified DB results so the LLM never contradicts Supabase
   let finalReply = plan.reply;
   const supTool = executedTools.find((t) => t.ok && t.tool === 'get_supplier_pipeline_summary');
@@ -1534,46 +1783,91 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
   if (supTool) {
     const c = supTool.data.counts || {};
     const f = supTool.data.filteredStatus;
+    const preview = (supTool.data.orders || [])
+      .slice(0, 5)
+      .map((o) => `- **${o.poNumber}** (${o.supplierName}) — ₹${o.totalAmount} · ${o.trackingStatus}`);
     if (f) {
-      finalReply = `${f.replace(/_/g, ' ')}: ${c[f] ?? 0} order(s). (Total — To Order: ${c.TO_ORDER || 0}, Delivery in Progress: ${c.DELIVERY_IN_PROGRESS || 0}, Received: ${c.RECEIVED || 0}, Verified: ${c.VERIFIED || 0})`;
+      finalReply = `### ${f.replace(/_/g, ' ')}: **${c[f] ?? 0}** order(s)\n(Total — To Order: ${c.TO_ORDER || 0}, Delivery in Progress: ${c.DELIVERY_IN_PROGRESS || 0}, Received: ${c.RECEIVED || 0}, Verified: ${c.VERIFIED || 0})`;
     } else {
-      finalReply = `Suppliers: ${supTool.data.supplierCount}. PO Pipeline — To Order: ${c.TO_ORDER || 0}, Delivery in Progress: ${c.DELIVERY_IN_PROGRESS || 0}, Received: ${c.RECEIVED || 0}, Verified: ${c.VERIFIED || 0}.`;
+      finalReply = `### Supplier & PO Pipeline\n- **Active Suppliers:** ${supTool.data.supplierCount}\n- **To Order:** ${c.TO_ORDER || 0} · **In Progress:** ${c.DELIVERY_IN_PROGRESS || 0} · **Received:** ${c.RECEIVED || 0} · **Verified:** ${c.VERIFIED || 0}`;
+    }
+    if (preview.length > 0) {
+      finalReply += `\n${preview.join('\n')}`;
+      if ((supTool.data.orders || []).length > 5) {
+        finalReply += `\n> Showing **5** of **${supTool.data.orders.length}** orders. Download the full PDF below.`;
+      }
     }
   } else if (salesTool) {
     const d = salesTool.data;
-    finalReply = `Last ${d.days} day(s): Gross Sales ₹${d.totalGrossSales} across ${d.invoiceCount} invoice(s), Gross Profit ₹${d.grossProfit} (${d.profitPercentage}%), Net Profit ₹${d.netProfit}.`;
+    finalReply = `### Sales & Profit (${d.days}d)\n- **Gross Sales:** ₹${d.totalGrossSales} (${d.invoiceCount} invoice(s))\n- **Gross Profit:** ₹${d.grossProfit} (${d.profitPercentage}%)\n- **Net Profit:** ₹${d.netProfit}`;
   } else if (lowTool) {
-    finalReply = `Found ${lowTool.data.count} low-stock product(s) at or below minimum stock level.`;
+    const items = lowTool.data.items || [];
+    const preview = items.slice(0, 5).map((i) => `- **${i.name}** — Stock: ${i.availableStock} / Min: ${i.minStockLevel}`);
+    finalReply = `### Low-Stock Products (**${lowTool.data.count}** total)` + (preview.length ? `\n${preview.join('\n')}` : '');
+    if (items.length > 5) {
+      finalReply += `\n> Showing **5** of **${items.length}** products. Click **Download Full Report PDF** below to view all.`;
+    }
   } else if (prodTool) {
     const items = prodTool.data.items || [];
     if (items.length === 0) {
       finalReply = 'No matching active products found in inventory.';
     } else {
-      const top = items[0];
-      const rackInfo = top.rack ? ` (Rack ${top.rack}${top.rackNo ? `-${top.rackNo}` : ''})` : '';
-      finalReply = `Found ${items.length} matching product(s). Top match: ${top.name} — ₹${top.sellingPrice}, Stock: ${top.availableStock}${rackInfo}.`;
+      const preview = items.slice(0, 5).map((p) => {
+        const rackInfo = p.rack ? ` (Rack ${p.rack}${p.rackNo ? `-${p.rackNo}` : ''})` : '';
+        return `- **${p.name}** — ₹${p.sellingPrice}, Stock: ${p.availableStock}${rackInfo}`;
+      });
+      finalReply = `### Matching Products (**${items.length}** found)\n${preview.join('\n')}`;
+      if (items.length > 5) {
+        finalReply += `\n> Showing **5** of **${items.length}** products. Click **Download Full Report PDF** below to view all.`;
+      }
     }
   } else if (ordTool) {
-    finalReply = `Found ${ordTool.data.count} pending online order(s).`;
+    const items = ordTool.data.items || [];
+    const preview = items.slice(0, 5).map((o) => `- **${o.orderNumber || `#${o.id}`}** (${o.customerName || 'Customer'}) — ₹${o.totalAmount || 0} · ${o.status}`);
+    finalReply = `### Pending Online Orders (**${ordTool.data.count}**)` + (preview.length ? `\n${preview.join('\n')}` : '');
+    if (items.length > 5) {
+      finalReply += `\n> Showing **5** of **${items.length}** orders. Download the full PDF below.`;
+    }
   } else if (credTool) {
     const items = credTool.data.items || [];
-    finalReply = items.length > 0
-      ? `Found ${items.length} customer(s): ${items[0].fullName} — Credit Due ₹${items[0].creditBalance} / Limit ₹${items[0].creditLimit}.`
-      : 'No matching customer found.';
+    if (items.length > 0) {
+      const preview = items.slice(0, 5).map((c) => `- **${c.fullName}** — Due: ₹${c.creditBalance} / Limit: ₹${c.creditLimit}`);
+      finalReply = `### Customer Credit (**${items.length}**)\n${preview.join('\n')}`;
+      if (items.length > 5) {
+        finalReply += `\n> Showing **5** of **${items.length}** customers. Download the full PDF below.`;
+      }
+    } else {
+      finalReply = 'No matching customer found.';
+    }
   } else if (expTool) {
-    finalReply = `Recorded ${expTool.data.count} expense(s) totaling ₹${expTool.data.totalAmount}.`;
+    const items = expTool.data.items || [];
+    const preview = items.slice(0, 5).map((e) => `- **${e.title}** (${e.category || 'OTHER'}) — ₹${e.amount}`);
+    finalReply = `### Expenses (**${expTool.data.count}** entries · Total ₹${expTool.data.totalAmount})` + (preview.length ? `\n${preview.join('\n')}` : '');
+    if (items.length > 5) {
+      finalReply += `\n> Showing **5** of **${items.length}** expenses. Download the full PDF below.`;
+    }
   } else if (expiryTool) {
     const ed = expiryTool.data;
-    finalReply = `Expiry check (${ed.days}d): ${ed.expiredCount} expired batch(es) (${ed.expiredProductCount ?? ed.expiredCount} product(s)), ${ed.expiringSoonCount} expiring soon (${ed.expiringSoonProductCount ?? ed.expiringSoonCount} product(s)). Total alerts: ${ed.totalAlertCount ?? (ed.expiredCount + ed.expiringSoonCount)}.`;
+    const all = ed.allItems || ed.items || [];
+    const preview = all.slice(0, 5).map((b) => `- **${b.name}** (${b.batchNumber || `B-${b.id}`}) — ${b.status} · Qty: ${b.availableQty ?? b.availableStock ?? 0}`);
+    finalReply = `### Expiry & FEFO Check (${ed.days}d)\n- EXPIRED: **${ed.expiredCount}** batch(es) (${ed.expiredProductCount ?? ed.expiredCount} product(s))\n- EXPIRING_SOON: **${ed.expiringSoonCount}** batch(es) (${ed.expiringSoonProductCount ?? ed.expiringSoonCount} product(s))` + (preview.length ? `\n${preview.join('\n')}` : '');
+    if (all.length > 5) {
+      finalReply += `\n> Showing **5** of **${all.length}** batches. Click **Download Full Report PDF** below to view all.`;
+    }
   } else if (invTool) {
-    finalReply = `Found ${invTool.data.count} invoice(s) totaling ₹${invTool.data.totalAmount}.`;
+    const items = invTool.data.items || [];
+    const preview = items.slice(0, 5).map((s) => `- **${s.invoiceNumber}** (${s.customerName}) — ₹${s.grandTotal ?? s.totalAmount ?? 0}`);
+    finalReply = `### Sales Invoices (**${invTool.data.count}** · Total ₹${invTool.data.totalAmount})` + (preview.length ? `\n${preview.join('\n')}` : '');
+    if (items.length > 5) {
+      finalReply += `\n> Showing **5** of **${items.length}** invoices. Download the full PDF below.`;
+    }
   } else if (notifTool) {
-    finalReply = `You have ${notifTool.data.unreadCount} unread notification(s) (${notifTool.data.items.length} shown).`;
+    finalReply = `You have **${notifTool.data.unreadCount}** unread notification(s) (${notifTool.data.items.length} shown).`;
   } else if (setTool) {
-    finalReply = `Store: ${setTool.data.storeName} | GSTIN: ${setTool.data.gstin || 'Not set'} | Invoice Prefix: ${setTool.data.invoicePrefix}.`;
+    finalReply = `**Store:** ${setTool.data.storeName} | **GSTIN:** ${setTool.data.gstin || 'Not set'} | **Invoice Prefix:** \`${setTool.data.invoicePrefix}\``;
   } else if (dashTool) {
     const d = dashTool.data;
-    finalReply = `Store Overview — Today's Sales: ₹${d.todaySales} (${d.todayInvoices} bills), Low Stock: ${d.lowStockCount}, Expiry Alerts: ${d.expiryAlertCount} (${d.expiredCount ?? 0} expired, ${d.expiringSoonCount ?? 0} expiring ≤${d.expiryDays || 30}d), Pending Online Orders: ${d.pendingOrdersCount}, Unread Alerts: ${d.unreadNotifications}.`;
+    finalReply = `### Store Overview\n- **Today's Sales:** ₹${d.todaySales} (${d.todayInvoices} bills)\n- **Low Stock:** ${d.lowStockCount} product(s)\n- **Expiry Alerts:** ${d.expiryAlertCount} (${d.expiredCount ?? 0} EXPIRED, ${d.expiringSoonCount ?? 0} expiring ≤${d.expiryDays || 30}d)\n- **Pending Online Orders:** ${d.pendingOrdersCount}\n- **Unread Alerts:** ${d.unreadNotifications}`;
   } else if (quoteTool) {
     finalReply = `Found ${quoteTool.data.count} quotation(s).`;
   } else if (catTool) {
@@ -1586,7 +1880,7 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
     finalReply = `Switched the ERP display language to ${langTool.data.language === 'ta' ? 'Tamil (தமிழ்)' : 'English'}.`;
   } else if (profitInsightTool) {
     const d = profitInsightTool.data;
-    finalReply = `Profit Growth Plan (${d.days}d: Sales ₹${d.totalGrossSales}, Margin ${d.marginPct}%, Net Profit ₹${d.netProfit}):\n• ` + (d.recommendations || []).join('\n• ');
+    finalReply = `### Profit Growth Plan (${d.days}d)\n**Sales:** ₹${d.totalGrossSales} · **Margin:** ${d.marginPct}% · **Net Profit:** ₹${d.netProfit}\n` + (d.recommendations || []).map((r) => `- ${r}`).join('\n');
   } else if (pendingConfirmation) {
     const label = String(pendingConfirmation.actionType || '').replace(/_/g, ' ');
     finalReply = `Ready to ${label}. Please review the preview below and click Confirm to save to Supabase.`;
@@ -1594,6 +1888,8 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
     const navTool = executedTools.find((t) => t.ok && t.tool === 'navigate_erp');
     finalReply = `Opened ${navTool?.data?.label || navigateTo}.`;
   }
+
+  const pdfReport = buildPdfReportFromTools(executedTools);
 
   return res.json({
     success: true,
@@ -1606,6 +1902,7 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
       toolResults: executedTools,
       navigateTo,
       pendingConfirmation,
+      pdfReport,
       codeReferences: plan.code_references || [],
       aiOffline: Boolean(plan.aiOffline),
     },
@@ -2210,6 +2507,7 @@ async function handleSmsVoiceStt(req, res, db = null) {
     const resp = await fetch(`${AI_SERVICE_URL}/voice/stt`, {
       method: 'POST',
       body: form,
+      signal: AbortSignal.timeout(45000),
     });
     const payload = await resp.json().catch(() => ({}));
     if (!resp.ok) {
@@ -2238,6 +2536,7 @@ async function handleSmsVoiceTts(req, res) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, language }),
+      signal: AbortSignal.timeout(30000),
     });
     if (!resp.ok) {
       const errJson = await resp.json().catch(() => ({}));
