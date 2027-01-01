@@ -1528,6 +1528,7 @@ async function handle(req, res) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(cors({ origin: '*', methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] }));
 app.use(express.json({ limit: '25mb' }));
 

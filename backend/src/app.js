@@ -29,7 +29,7 @@ const app = express();
 app.set('trust proxy', 1);
 
 const allowedOrigins = new Set(
-  [env.clientUrl, process.env.URL, process.env.DEPLOY_PRIME_URL, process.env.SITE_URL].filter(Boolean)
+  [env.clientUrl, ...(env.corsOrigins || []), process.env.RENDER_EXTERNAL_URL].filter(Boolean)
 );
 
 app.use(helmet());
@@ -40,7 +40,7 @@ app.use(
         !origin ||
         env.nodeEnv !== 'production' ||
         allowedOrigins.has(origin) ||
-        /\.netlify\.app$/i.test(origin)
+        /\.onrender\.com$/i.test(origin)
       ) {
         return callback(null, true);
       }
@@ -62,10 +62,9 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) =>
-    req.headers['x-nf-client-connection-ip'] ||
     req.ip ||
     req.headers['x-forwarded-for'] ||
-    'serverless',
+    'render',
   validate: { ip: false, xForwardedForHeader: false },
 });
 app.use('/api', apiLimiter);

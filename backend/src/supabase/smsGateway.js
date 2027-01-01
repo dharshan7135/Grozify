@@ -207,18 +207,26 @@ function getLowStockWithSuppliers(db, includeOutOfStock = true) {
   return items;
 }
 
+function getIstDayStart(daysAgo = 0) {
+  // Compute midnight in Asia/Kolkata (UTC+05:30) regardless of server timezone (e.g. Render UTC)
+  const IST_OFFSET_MS = 5.5 * 3600 * 1000;
+  const nowIstMs = Date.now() + IST_OFFSET_MS;
+  const istDate = new Date(nowIstMs);
+  istDate.setUTCHours(0, 0, 0, 0);
+  return new Date(istDate.getTime() - daysAgo * 86400000 - IST_OFFSET_MS);
+}
+
 function computeSalesAndProfit(db, args = {}) {
   const days = Math.max(1, Number(args.days || 30));
   const now = new Date();
   const start = args.startDate
-    ? new Date(`${args.startDate}T00:00:00.000Z`)
-    : new Date(now.getTime() - (days - 1) * 86400000);
-  if (!args.startDate) start.setHours(0, 0, 0, 0);
+    ? new Date(`${args.startDate}T00:00:00+05:30`)
+    : getIstDayStart(days - 1);
 
   const productsById = new Map((db.products || []).map((p) => [Number(p.id), p]));
   const sales = (db.sales || []).filter((s) => {
-    if (s.status === 'CANCELLED') return false;
-    const d = new Date(s.createdAt || s.date || now);
+    if (String(s.status || '').toUpperCase() === 'CANCELLED') return false;
+    const d = new Date(s.invoiceDate || s.createdAt || s.date || now);
     return d >= start && d <= now;
   });
 
@@ -478,12 +486,26 @@ function buildErpSnapshot(db) {
   const lowStockCount = (db.products || []).filter(
     (p) => p.isActive !== false && Number(p.availableStock ?? 0) <= Number(p.minStockLevel ?? 0)
   ).length;
+  const expAlerts = getExpiryAlerts(db, { days: Number(db.settings?.expiryAlertDays || 30) });
+  const todayStats = computeSalesAndProfit(db, { days: 1 });
+  const pendingOrdersCount = (db.onlineOrders || []).filter(
+    (o) => !['DELIVERED', 'CANCELLED'].includes(String(o.status || '').toUpperCase())
+  ).length;
+  const unreadNotifications = (db.notifications || []).filter((n) => !n.isRead).length;
   return {
     activeProducts: (db.products || []).filter((p) => p.isActive !== false).length,
     lowStockCount,
+    expiredCount: expAlerts.expiredCount,
+    expiringSoonCount: expAlerts.expiringSoonCount,
+    expiryAlertCount: expAlerts.expiredCount + expAlerts.expiringSoonCount,
+    todaySales: todayStats.totalGrossSales,
+    todayInvoices: todayStats.invoiceCount,
+    todayProfit: todayStats.netProfit,
     supplierCount: pipeline.supplierCount,
     poCounts: pipeline.counts,
     onlineOrderCount: (db.onlineOrders || []).length,
+    pendingOrdersCount,
+    unreadNotifications,
   };
 }
 
@@ -718,7 +740,9 @@ function prepareSupplierPaymentProposal(db, args, profileId) {
   const q = String(args.supplierName || '').trim().toLowerCase();
   const amount = roundMoney(args.amount || 0);
   const sup = (db.suppliers || []).find(
-    (s) => String(s.name || '').toLowerCase().includes(q) || String(s.supplierCode || '').toLowerCase() === q
+    (s) =>
+      String(s.businessName || s.name || '').toLowerCase().includes(q) ||
+      String(s.supplierCode || '').toLowerCase() === q
   );
   if (!sup) return { canConfirm: false, error: `Supplier "${args.supplierName}" not found.` };
   if (amount <= 0) return { canConfirm: false, error: 'Payment amount must be greater than zero.' };
@@ -726,7 +750,7 @@ function prepareSupplierPaymentProposal(db, args, profileId) {
   const idempotencyKey = crypto.randomUUID();
   const payload = {
     supplierId: sup.id,
-    supplierName: sup.name,
+    supplierName: sup.businessName || sup.name,
     amount,
     paymentMode: String(args.paymentMode || 'BANK_TRANSFER').toUpperCase(),
   };
@@ -790,28 +814,69 @@ function prepareUpdateProductProposal(db, args, profileId) {
 }
 
 function getExpiryAlerts(db, args = {}) {
-  const days = Math.max(1, Number(args.days || 30));
+  const days = Math.max(1, Number(args.days || db.settings?.expiryAlertDays || 30));
   const now = new Date();
   const cutoff = new Date(now.getTime() + days * 86400000);
+  const productsById = new Map((db.products || []).map((p) => [Number(p.id), p]));
   const items = [];
   let expiredCount = 0;
   let expiringSoonCount = 0;
+  const expiredProductIds = new Set();
+  const expiringProductIds = new Set();
 
-  for (const p of db.products || []) {
-    if (!p.isActive) continue;
-    const expStr = p.expiryDate;
-    if (!expStr) continue;
-    const exp = new Date(expStr);
+  // Primary source: product_batches (matches ExpiryPage & expiryService.js)
+  const sortedBatches = [...(db.batches || [])]
+    .filter((b) => b.expiryDate && Number(b.availableQty || 0) > 0 && String(b.status || '').toUpperCase() !== 'DISCARDED')
+    .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+
+  for (const b of sortedBatches) {
+    const prod = productsById.get(Number(b.productId));
+    if (prod && prod.isActive === false) continue;
+    const exp = new Date(b.expiryDate);
     if (Number.isNaN(exp.getTime())) continue;
-    if (exp < now) {
+    const daysLeft = Math.ceil((exp.getTime() - now.getTime()) / 86400000);
+    const qty = Number(b.availableQty || 0);
+
+    if (exp <= now) {
       expiredCount += 1;
-      items.push({ id: p.id, name: p.name, expiryDate: expStr, availableStock: p.availableStock, status: 'EXPIRED' });
+      expiredProductIds.add(Number(b.productId));
+      items.push({
+        id: b.id,
+        productId: b.productId,
+        batchNumber: b.batchNumber || `B-${b.id}`,
+        name: prod?.name || `Product #${b.productId}`,
+        expiryDate: b.expiryDate,
+        daysLeft,
+        availableQty: qty,
+        availableStock: qty,
+        status: 'EXPIRED',
+      });
     } else if (exp <= cutoff) {
       expiringSoonCount += 1;
-      items.push({ id: p.id, name: p.name, expiryDate: expStr, availableStock: p.availableStock, status: 'EXPIRING_SOON' });
+      expiringProductIds.add(Number(b.productId));
+      items.push({
+        id: b.id,
+        productId: b.productId,
+        batchNumber: b.batchNumber || `B-${b.id}`,
+        name: prod?.name || `Product #${b.productId}`,
+        expiryDate: b.expiryDate,
+        daysLeft,
+        availableQty: qty,
+        availableStock: qty,
+        status: 'EXPIRING_SOON',
+      });
     }
   }
-  return { days, expiredCount, expiringSoonCount, items: items.slice(0, 30) };
+
+  return {
+    days,
+    expiredCount,
+    expiringSoonCount,
+    expiredProductCount: expiredProductIds.size,
+    expiringSoonProductCount: expiringProductIds.size,
+    totalAlertCount: expiredCount + expiringSoonCount,
+    items: items.slice(0, 30),
+  };
 }
 
 function prepareCustomerCreditPaymentProposal(db, args, profileId) {
@@ -883,7 +948,12 @@ function prepareCreateCustomerProposal(args, profileId) {
 function getSalesInvoices(db, args = {}) {
   const q = String(args.query || '').trim().toLowerCase();
   const limit = Math.min(Math.max(Number(args.limit || 10), 1), 30);
+  const customersById = new Map((db.customers || []).map((c) => [Number(c.id), c.fullName]));
   const rows = (db.sales || [])
+    .map((s) => ({
+      ...s,
+      customerName: s.customerName || customersById.get(Number(s.customerId)) || 'Walk-in Customer',
+    }))
     .filter((s) => {
       if (!q) return true;
       return (
@@ -892,7 +962,7 @@ function getSalesInvoices(db, args = {}) {
         String(s.paymentMethod || '').toLowerCase().includes(q)
       );
     })
-    .sort((a, b) => new Date(b.saleDate || b.createdAt || 0) - new Date(a.saleDate || a.createdAt || 0))
+    .sort((a, b) => new Date(b.invoiceDate || b.saleDate || b.createdAt || 0) - new Date(a.invoiceDate || a.saleDate || a.createdAt || 0))
     .slice(0, limit);
   const totalAmount = roundMoney(rows.reduce((sum, s) => sum + Number(s.grandTotal || s.totalAmount || 0), 0));
   return { count: rows.length, totalAmount, items: rows };
@@ -912,7 +982,7 @@ function getStoreSettingsInfo(db) {
     storeName: s.storeName || 'Sree Murugan Stores',
     gstin: s.gstin || '',
     invoicePrefix: s.invoicePrefix || 'INV',
-    lowStockThreshold: Number(s.lowStockThreshold || 10),
+    lowStockThreshold: Number(s.lowStockDefault || s.lowStockThreshold || 10),
     expiryAlertDays: Number(s.expiryAlertDays || 30),
   };
 }
@@ -1042,7 +1112,8 @@ function executeReadTool(db, profile, toolCall) {
     case 'get_dashboard_overview': {
       const todayStats = computeSalesAndProfit(db, { days: 1 });
       const lowItems = getLowStockWithSuppliers(db, true);
-      const expAlerts = getExpiryAlerts(db, { days: 30 });
+      const expiryDays = Number(db.settings?.expiryAlertDays || 30);
+      const expAlerts = getExpiryAlerts(db, { days: expiryDays });
       const pendingOrders = (db.onlineOrders || []).filter(
         (o) => !['DELIVERED', 'CANCELLED'].includes(String(o.status || '').toUpperCase())
       ).length;
@@ -1055,7 +1126,10 @@ function executeReadTool(db, profile, toolCall) {
           todayInvoices: todayStats.invoiceCount,
           todayProfit: todayStats.netProfit,
           lowStockCount: lowItems.length,
+          expiredCount: expAlerts.expiredCount,
+          expiringSoonCount: expAlerts.expiringSoonCount,
           expiryAlertCount: expAlerts.expiredCount + expAlerts.expiringSoonCount,
+          expiryDays,
           pendingOrdersCount: pendingOrders,
           unreadNotifications,
         },
@@ -1489,7 +1563,8 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
   } else if (expTool) {
     finalReply = `Recorded ${expTool.data.count} expense(s) totaling ₹${expTool.data.totalAmount}.`;
   } else if (expiryTool) {
-    finalReply = `Expiry check (${expiryTool.data.days}d): ${expiryTool.data.expiredCount} expired, ${expiryTool.data.expiringSoonCount} expiring soon.`;
+    const ed = expiryTool.data;
+    finalReply = `Expiry check (${ed.days}d): ${ed.expiredCount} expired batch(es) (${ed.expiredProductCount ?? ed.expiredCount} product(s)), ${ed.expiringSoonCount} expiring soon (${ed.expiringSoonProductCount ?? ed.expiringSoonCount} product(s)). Total alerts: ${ed.totalAlertCount ?? (ed.expiredCount + ed.expiringSoonCount)}.`;
   } else if (invTool) {
     finalReply = `Found ${invTool.data.count} invoice(s) totaling ₹${invTool.data.totalAmount}.`;
   } else if (notifTool) {
@@ -1498,7 +1573,7 @@ async function handleSmsChat(req, res, { supabase, db, profile, syncChangesToSup
     finalReply = `Store: ${setTool.data.storeName} | GSTIN: ${setTool.data.gstin || 'Not set'} | Invoice Prefix: ${setTool.data.invoicePrefix}.`;
   } else if (dashTool) {
     const d = dashTool.data;
-    finalReply = `Store Overview — Today's Sales: ₹${d.todaySales} (${d.todayInvoices} bills), Low Stock: ${d.lowStockCount}, Expiry Alerts: ${d.expiryAlertCount}, Pending Online Orders: ${d.pendingOrdersCount}, Unread Alerts: ${d.unreadNotifications}.`;
+    finalReply = `Store Overview — Today's Sales: ₹${d.todaySales} (${d.todayInvoices} bills), Low Stock: ${d.lowStockCount}, Expiry Alerts: ${d.expiryAlertCount} (${d.expiredCount ?? 0} expired, ${d.expiringSoonCount ?? 0} expiring ≤${d.expiryDays || 30}d), Pending Online Orders: ${d.pendingOrdersCount}, Unread Alerts: ${d.unreadNotifications}.`;
   } else if (quoteTool) {
     finalReply = `Found ${quoteTool.data.count} quotation(s).`;
   } else if (catTool) {
@@ -2184,6 +2259,8 @@ async function handleSmsVoiceTts(req, res) {
 
 module.exports = {
   TOOL_PERMISSIONS,
+  getExpiryAlerts,
+  buildErpSnapshot,
   handleSmsChat,
   handleSmsConfirm,
   handleSmsStatus,

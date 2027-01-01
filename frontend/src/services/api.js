@@ -10,7 +10,14 @@ export const BACKEND_MODE = import.meta.env.VITE_ENABLE_BACKEND === 'true'
   ? 'supabase'
   : 'standalone';
 
-const baseURL = import.meta.env.VITE_API_URL || '/api';
+function resolveApiBaseUrl(raw) {
+  const val = String(raw || '').trim().replace(/\/+$/, '');
+  if (!val) return '/api';
+  const withProto = /^https?:\/\//i.test(val) ? val : `https://${val}`;
+  return /\/api$/i.test(withProto) ? withProto : `${withProto}/api`;
+}
+
+const baseURL = resolveApiBaseUrl(import.meta.env.VITE_API_URL);
 
 const selectedAdapter =
   BACKEND_MODE === 'express'
@@ -21,6 +28,7 @@ const selectedAdapter =
 
 export const api = axios.create({
   baseURL,
+  timeout: 60000,
   headers: { 'Content-Type': 'application/json' },
   adapter: selectedAdapter,
 });
@@ -52,8 +60,22 @@ api.interceptors.response.use(
     }
     return response;
   },
-  (error) => {
-    if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
+  async (error) => {
+    const cfg = error.config;
+    const status = error.response?.status;
+    const isColdStartRetryable =
+      cfg &&
+      String(cfg.method || '').toLowerCase() === 'get' &&
+      !cfg._retriedOnce &&
+      (!status || status === 502 || status === 503 || status === 504);
+
+    if (isColdStartRetryable) {
+      cfg._retriedOnce = true;
+      await new Promise((r) => setTimeout(r, 2500));
+      return api.request(cfg);
+    }
+
+    if (status === 401 && !cfg?.url?.includes('/auth/login')) {
       localStorage.removeItem('smartmart_staff_token');
       localStorage.removeItem('smartmart_staff_user');
       const p = window.location.pathname;
@@ -68,6 +90,7 @@ api.interceptors.response.use(
 
 export const shopApi = axios.create({
   baseURL,
+  timeout: 60000,
   headers: { 'Content-Type': 'application/json' },
   adapter: selectedAdapter,
 });

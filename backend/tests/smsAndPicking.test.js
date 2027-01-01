@@ -128,4 +128,39 @@ describe('SMS Security & Picking Service', () => {
     expect(smsGateway.TOOL_PERMISSIONS.adjust_customer_loyalty_points).toBe('loyalty.manage');
     expect(smsGateway.TOOL_PERMISSIONS.get_store_settings).toBe('settings.manage');
   });
+
+  it('computes expiry alerts and store snapshot accurately from product_batches', () => {
+    const { getExpiryAlerts, buildErpSnapshot } = require('../src/supabase/smsGateway');
+    const now = Date.now();
+    const db = {
+      settings: { expiryAlertDays: 30 },
+      products: [
+        { id: 1, name: 'Milk', isActive: true, availableStock: 5, minStockLevel: 10 },
+        { id: 2, name: 'Curd', isActive: true, availableStock: 12, minStockLevel: 5 },
+        { id: 3, name: 'Old Bread', isActive: true, availableStock: 0, minStockLevel: 2 },
+      ],
+      batches: [
+        { id: 101, productId: 1, batchNumber: 'B-EXP', expiryDate: new Date(now - 2 * 86400000).toISOString(), availableQty: 5, status: 'ACTIVE' },
+        { id: 102, productId: 2, batchNumber: 'B-SOON', expiryDate: new Date(now + 10 * 86400000).toISOString(), availableQty: 12, status: 'ACTIVE' },
+        { id: 103, productId: 3, batchNumber: 'B-DISC', expiryDate: new Date(now - 5 * 86400000).toISOString(), availableQty: 4, status: 'DISCARDED' },
+        { id: 104, productId: 2, batchNumber: 'B-ZERO', expiryDate: new Date(now + 3 * 86400000).toISOString(), availableQty: 0, status: 'ACTIVE' },
+      ],
+      sales: [],
+      suppliers: [],
+      purchaseOrders: [],
+      onlineOrders: [],
+      notifications: [],
+    };
+
+    const exp = getExpiryAlerts(db, { days: 30 });
+    expect(exp.expiredCount).toBe(1);
+    expect(exp.expiringSoonCount).toBe(1);
+    expect(exp.totalAlertCount).toBe(2);
+
+    const snap = buildErpSnapshot(db);
+    expect(snap.expiredCount).toBe(1);
+    expect(snap.expiringSoonCount).toBe(1);
+    expect(snap.expiryAlertCount).toBe(2);
+    expect(snap.lowStockCount).toBe(2);
+  });
 });
