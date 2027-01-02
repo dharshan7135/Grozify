@@ -33,6 +33,7 @@ import {
   Sun,
   Moon,
   Wallet,
+  StickyNote,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -59,6 +60,7 @@ const NAV_GROUPS = [
       { to: '/quotations', labelKey: 'nav.quotations', icon: ClipboardList, perm: 'pos.access' },
       { to: '/employees', labelKey: 'nav.employees', icon: UserCog, perm: 'employees.view' },
       { to: '/expenses', labelKey: 'nav.expenses', icon: Wallet, perm: 'expenses.manage' },
+      { to: '/notes', labelKey: 'nav.notes', icon: StickyNote, perm: 'dashboard.view' },
       { to: '/notifications', labelKey: 'nav.notifications', icon: Bell, perm: 'dashboard.view', showUnreadBadge: true },
     ],
   },

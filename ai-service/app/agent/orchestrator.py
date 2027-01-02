@@ -21,6 +21,7 @@ ROUTE_KEYWORDS: list[tuple[tuple[str, ...], str, str]] = [
     (("supplier", "suppliers", "vendor", "சப்ளையர்"), "/suppliers", "Supplier Management"),
     (("purchase order", "purchases", "po ", "கொள்முதல்"), "/purchases", "Purchase Orders"),
     (("expense", "expenses", "rent", "electricity", "செலவு"), "/expenses", "Expense Tracker"),
+    (("notes", "note", "zettelkasten", "குறிப்பு"), "/notes", "Notes"),
     (("rack map", "rack", "shelf", "ரேக்"), "/racks", "Rack Map"),
     (("expiry", "expired", "காலாவதி"), "/expiry", "Expiry Management"),
     (("category", "categories", "brand", "brands"), "/categories", "Categories & Brands"),

@@ -36,6 +36,7 @@ const EmployeesPage = lazyPage(() => import('./modules/admin/EmployeesPage'), 'E
 const ExpensesPage = lazyPage(() => import('./modules/expenses/ExpensesPage'), 'ExpensesPage');
 const SettingsPage = lazyPage(() => import('./modules/admin/SettingsPage'), 'SettingsPage');
 const NotificationsPage = lazyPage(() => import('./modules/notifications/NotificationsPage'), 'NotificationsPage');
+const NotesPage = lazyPage(() => import('./modules/notes/NotesPage'), 'NotesPage');
 
 function RouteLoader() {
   return <MorphingInfinity fullScreen className="size-24" />;
@@ -113,6 +114,7 @@ export default function App() {
                     <Route path="expenses" element={<ProtectedRoute permission="expenses.manage"><ExpensesPage /></ProtectedRoute>} />
                     <Route path="settings" element={<ProtectedRoute permission="settings.manage"><SettingsPage /></ProtectedRoute>} />
                     <Route path="notifications" element={<ProtectedRoute permission="dashboard.view"><NotificationsPage /></ProtectedRoute>} />
+                    <Route path="notes" element={<ProtectedRoute permission="dashboard.view"><NotesPage /></ProtectedRoute>} />
                   </Route>
 
                   <Route path="*" element={<Navigate to="/" replace />} />
